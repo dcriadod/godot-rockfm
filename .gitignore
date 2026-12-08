@@ -1,3 +1,6 @@
 .godot/
 android/
 *.apk
+.godot/
+android/
+*.apk
