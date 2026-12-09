@@ -1,4 +1,4 @@
-# Plantilla XR para Pico 4 (Godot 4.7)
+# Plantilla XR para Pico 4 (Godot 4.8)
 
 Proyecto base de realidad virtual para la Game Jam. Al abrirlo ya tenéis:
 
@@ -27,7 +27,7 @@ Proyecto base de realidad virtual para la Game Jam. Al abrirlo ya tenéis:
 
 ## Requisitos en cada PC (una sola vez)
 
-1. **Godot 4.7.x estándar** (no la versión .NET/C#).
+1. **Godot 4.8 estándar** (no la versión .NET/C#). Todos los PCs del aula con **la misma** versión exacta.
 2. **Plantillas de exportación** de esa misma versión: en Godot, *Editor > Administrar plantillas de exportación > Descargar e instalar*.
 3. **OpenJDK 17** y el **Android SDK** (lo más fácil: instalar Android Studio y abrir el *SDK Manager*).
 4. En Godot, *Editor > Configuración del editor > Exportar > Android*: rellenar la ruta del **Java SDK** y del **Android SDK**.
@@ -61,7 +61,7 @@ Si abrís la escena en el PC sin gafas conectadas, Godot avisa de que OpenXR no 
 
 ## Ajustes importantes ya hechos (por si os preguntáis por qué)
 
-- **Renderizador Mobile** (el recomendado para VR autónoma en Godot 4.7) y compresión de texturas ETC2/ASTC.
+- **Renderizador Mobile** (el recomendado para VR autónoma en Godot 4) y compresión de texturas ETC2/ASTC.
 - **Renderizado foveado** en nivel alto y dinámico: los bordes de la imagen se dibujan con menos resolución. Da bastantes FPS.
 - **`xr/openxr/foveation_eye_tracked = false`**: las Pico 4 no tienen seguimiento ocular y con esa opción activada la app se cierra nada más abrirla. **No la activéis.**
 - **El dedo que pulsa (`DedoIndice` > `Poke`) cuelga del mando**, no del modelo de la mano: es un `BoneAttachment3D`
@@ -107,11 +107,14 @@ Si mejoráis la escena original (por ejemplo, le ponéis un marco al cartel), **
 - **Paredes / suelo:** `StaticBody3D` + `MeshInstance3D` + `CollisionShape3D` (como el suelo de la escena).
 - **Un modelo 3D** (Tinkercad/Blender/Sketchfab): exportadlo en **.glb**, copiadlo a `modelos/` y arrastradlo a la escena.
 
-## Cambiar a Godot 4.8 (cuando salga)
+## Cambiar de versión de Godot
+
+La plantilla se creó en 4.7 y se pasó a **4.8** en diciembre de 2026 (con la 4.8 RC1).
+Para pasar a la 4.8 estable o a una versión posterior:
 
 1. Haced una copia del proyecto (o un commit si usáis git).
-2. Instalad Godot 4.8 y **sus** plantillas de exportación.
-3. Abrid el proyecto con 4.8 y aceptad la actualización que propone.
+2. Instalad la nueva versión de Godot y **sus** plantillas de exportación.
+3. Abrid el proyecto con ella y aceptad la actualización que propone.
 4. **Borrad la carpeta `android/`** y volved a hacer *Proyecto > Instalar plantilla de compilación de Android*. Esa carpeta depende de la versión exacta de Godot.
 5. Mirad si hay versiones nuevas de XR Tools y de OpenXR Vendors en la AssetLib (*AssetLib > buscar*) y, si las hay, reemplazad las carpetas de `addons/`.
 6. Exportad a unas gafas y comprobad que arranca antes de repartirlo.

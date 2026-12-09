@@ -1,3 +1,6 @@
 .godot/
 android/
 *.apk
+# Notas propias de cada equipo (rutas locales), no se comparten
+CLAUDE.local.md
+.claude/settings.local.json
