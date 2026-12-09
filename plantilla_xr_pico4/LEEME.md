@@ -2,7 +2,8 @@
 
 Proyecto base de realidad virtual para la Game Jam. Al abrirlo ya tenéis:
 
-- Un mundo mínimo: suelo, una mesa con **cajas que se pueden coger** y un mini *escape*: un **puzzle de cajas** que activa el botón que abre la puerta.
+- Un mundo mínimo con **tres salas encadenadas**. Cada sala es el mismo **puzzle de cajas**: dejar cada caja en su pedestal
+  activa el botón que abre la puerta de salida y deja pasar a la sala siguiente.
 - Las dos manos (modelos de XR Tools) siguiendo a los mandos.
 - Movimiento: **joystick izquierdo** para andar, **joystick derecho** para girar a saltos,
   **gatillo derecho** para teletransportarse, **botón de agarre (grip)** para coger cosas y el **dedo índice** para pulsar botones.
@@ -15,7 +16,8 @@ Proyecto base de realidad virtual para la Game Jam. Al abrirlo ya tenéis:
 | Carpeta / fichero | Para qué sirve |
 |---|---|
 | `escenas/main.tscn` | La escena principal. Aquí construís vuestro juego. |
-| `escenas/reutilizables/` | Piezas para reutilizar: cartel, caja cogible, puerta, botón y zona de meta. |
+| `escenas/reutilizables/` | Piezas para reutilizar: cartel, caja cogible, puerta, botón, receptor y zona de meta. |
+| `escenas/puzzles/` | La base de los puzzles encadenables (`puzzle_base.tscn`), el ejemplo de cajas y la cadena. |
 | `scripts/main.gd` | Script de la escena principal (lógica general del juego). |
 | `modelos/`, `texturas/`, `sonidos/` | Para vuestros recursos (`.glb`, `.png`, `.ogg`...). |
 | `addons/godot-xr-tools/` | Godot XR Tools 4.5.2: manos, movimiento, coger objetos, botones... |
@@ -90,16 +92,40 @@ Además:
 - `puzzle_receptores.gd`: ponedlo en un `Node3D` y meted los `Receptor` como hijos. Emite `resuelto` cuando todos
   tienen su caja correcta y `deshecho` si luego se quita alguna.
 
-En `main.tscn` está el ejemplo:
-
-- Hay **cuatro carteles** que son la misma escena con distinto texto y color (ESCAPE, pista, instrucciones y SALIDA).
-- **Puzzle:** en `Mundo/Escape/PuzzleCubos` hay tres receptores. La pista dice el orden (cielo = azul, sol = amarillo,
-  fuego = rojo). La luz de cada pedestal se pone verde si la caja es la buena y roja si no.
-  Al resolverlo, `scripts/main.gd` activa el botón; si se quita una caja, se vuelve a desactivar.
-- La señal `pulsado` del botón está conectada a `alternar()` de la puerta. Lo podéis ver en la pestaña *Nodo > Señales*.
-- Cuando el jugador entra en la zona de salida, `scripts/main.gd` cambia el texto del cartel a "¡HAS ESCAPADO!".
-
 Si mejoráis la escena original (por ejemplo, le ponéis un marco al cartel), **todas** las copias cambian a la vez. Esa es la gracia de reutilizar.
+
+## Puzzles encadenables (uno por equipo)
+
+Cada equipo hace **un puzzle dentro de una sala** con una puerta de entrada y otra de salida.
+Al final se juntan todos en `main.tscn`, uno detrás de otro, sin tener que colocar nada a mano.
+
+**Cómo hacer vuestro puzzle:**
+
+1. *Escena > Nueva escena heredada* y elegid `escenas/puzzles/puzzle_base.tscn`. Guardadla en `escenas/puzzles/` con el nombre de vuestro puzzle.
+2. En el nodo `Sala` cambiad el **ancho**, el **largo**, el **alto**, los colores y la **pared de salida** (fondo, izquierda o derecha).
+   Las paredes, el suelo y las puertas se rehacen solos.
+3. Meted vuestro puzzle como hijos del nodo raíz (no dentro de `Sala`). La entrada está en +Z y la salida, por defecto, en −Z.
+4. Cuando el puzzle se resuelva, llamad a **`completar()`**: abre la puerta de salida. Para eso, poned al nodo raíz un script
+   que empiece por `extends PuzzleBase` (si tiene `_ready()`, llamad a `super()` al principio).
+   Mirad `puzzle_cajas.gd`: tiene menos de 50 líneas.
+5. Para probarlo, arrastrad vuestra escena dentro de `Mundo/Cadena` en `main.tscn`.
+
+**Lo que hace la base sola:**
+
+- La puerta de entrada empieza abierta y **se cierra cuando el jugador entra**, así no puede volver atrás
+  (se puede desactivar con `cerrar_entrada_al_entrar`).
+- Hay un **techo invisible**: solo tiene colisión, así que entra la luz del cielo pero no se puede uno teletransportar
+  por encima de las paredes ni lanzar cajas a otra sala.
+- Señales `jugador_entro` y `completado`, y la propiedad `esta_completado`.
+
+**La cadena** (`Mundo/Cadena`, script `cadena_puzzles.gd`) coloca sus hijos en el orden del árbol:
+la *Entrada* de cada sala coincide con la *Salida* de la anterior. Para cambiar el orden, arrastrad los nodos en el árbol.
+No los mováis a mano: la cadena los vuelve a colocar. El último hijo (`Final`) es la zona de salida del juego.
+Cuando se completan todos los puzzles, la cadena emite `todos_completados`.
+
+**El ejemplo:** `puzzle_cajas.tscn` hereda de la base y está tres veces en `main.tscn` (SALA 1, 2 y 3).
+La pista dice el orden (cielo = azul, sol = amarillo, fuego = rojo). La luz de cada pedestal se pone verde si la caja es la buena y roja si no.
+Al resolverlo se activa el botón ABRIR y, al pulsarlo, `completar()` abre la puerta de salida.
 
 ## Añadir cosas rápidamente
 

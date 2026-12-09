@@ -36,3 +36,5 @@ David trabaja en este repo desde varios equipos (12-SACTOS, Windows, en el centr
 - En PC sin gafas: abrir `plantilla_xr_pico4/project.godot` y ejecutar. OpenXR avisa de que no arranca y se ve en modo normal.
 - En las gafas: preset de exportación **"Pico 4"** (con Gradle). Ver `plantilla_xr_pico4/LEEME.md`.
 - Comprobación rápida sin abrir el editor: `godot --headless --path plantilla_xr_pico4 --import` (hacerlo en una copia si la versión de Godot no es la del proyecto).
+  El ejecutable de Godot 4.8 de cada equipo está en su `CLAUDE.local.md`.
+- Para ejecutar un script o una escena sin pantalla hay que añadir `--xr-mode off`; si no, se queda colgado esperando a OpenXR.

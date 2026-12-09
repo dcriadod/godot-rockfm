@@ -10,16 +10,11 @@
 [ext_resource type="PackedScene" uid="uid://b6bk2pj8vbj28" path="res://addons/godot-xr-tools/functions/movement_turn.tscn" id="8_turn"]
 [ext_resource type="PackedScene" uid="uid://fiul51tsyoop" path="res://addons/godot-xr-tools/functions/function_teleport.tscn" id="9_teleport"]
 [ext_resource type="PackedScene" path="res://escenas/reutilizables/cartel.tscn" id="11_cartel"]
-[ext_resource type="PackedScene" path="res://escenas/reutilizables/caja_cogible.tscn" id="12_caja"]
-[ext_resource type="PackedScene" path="res://escenas/reutilizables/puerta.tscn" id="13_puerta"]
-[ext_resource type="PackedScene" path="res://escenas/reutilizables/boton.tscn" id="14_boton"]
 [ext_resource type="PackedScene" path="res://escenas/reutilizables/zona_meta.tscn" id="15_zona"]
 [ext_resource type="PackedScene" uid="uid://bjcxf427un2wp" path="res://addons/godot-xr-tools/player/poke/poke.tscn" id="16_poke"]
 [ext_resource type="Texture2D" uid="uid://bpsibnn402q8h" path="res://texturas/suelo_baldosas.png" id="17_tex_suelo"]
-[ext_resource type="Texture2D" uid="uid://cjkpbdjgf2lp1" path="res://texturas/madera.png" id="18_tex_madera"]
-[ext_resource type="Texture2D" uid="uid://dwanuvk7xl4cq" path="res://texturas/pared.png" id="19_tex_pared"]
-[ext_resource type="PackedScene" path="res://escenas/reutilizables/receptor.tscn" id="20_receptor"]
-[ext_resource type="Script" uid="uid://xeic8nesvamc" path="res://escenas/reutilizables/puzzle_receptores.gd" id="21_puzzle"]
+[ext_resource type="Script" path="res://escenas/puzzles/cadena_puzzles.gd" id="22_cadena"]
+[ext_resource type="PackedScene" path="res://escenas/puzzles/puzzle_cajas.tscn" id="23_puzzle_cajas"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
 sky_top_color = Color(0.28, 0.47, 0.78, 1)
@@ -56,53 +51,17 @@ texture_filter = 5
 
 [sub_resource type="BoxMesh" id="SueloMesh"]
 material = SubResource("SueloMat")
-size = Vector3(20, 0.2, 20)
+size = Vector3(8, 0.2, 5)
 
 [sub_resource type="BoxShape3D" id="SueloShape"]
-size = Vector3(20, 0.2, 20)
+size = Vector3(8, 0.2, 5)
 
-[sub_resource type="StandardMaterial3D" id="MesaMat"]
-albedo_color = Color(0.62, 0.42, 0.26, 1)
-albedo_texture = ExtResource("18_tex_madera")
-roughness = 0.6
-uv1_scale = Vector3(1.5, 1.5, 1.5)
-uv1_triplanar = true
-uv1_world_triplanar = true
-texture_filter = 5
+[sub_resource type="BoxMesh" id="SueloFinalMesh"]
+material = SubResource("SueloMat")
+size = Vector3(4, 0.2, 4)
 
-[sub_resource type="BoxMesh" id="TableroMesh"]
-material = SubResource("MesaMat")
-size = Vector3(1.2, 0.05, 0.6)
-
-[sub_resource type="BoxMesh" id="PataMesh"]
-material = SubResource("MesaMat")
-size = Vector3(0.06, 0.75, 0.06)
-
-[sub_resource type="BoxShape3D" id="MesaShape"]
-size = Vector3(1.2, 0.8, 0.6)
-
-[sub_resource type="StandardMaterial3D" id="ParedMat"]
-albedo_color = Color(0.86, 0.8, 0.7, 1)
-albedo_texture = ExtResource("19_tex_pared")
-roughness = 0.95
-uv1_scale = Vector3(0.5, 0.5, 0.5)
-uv1_triplanar = true
-uv1_world_triplanar = true
-texture_filter = 5
-
-[sub_resource type="BoxMesh" id="ParedMesh"]
-material = SubResource("ParedMat")
-size = Vector3(4.4, 3, 0.2)
-
-[sub_resource type="BoxShape3D" id="ParedShape"]
-size = Vector3(4.4, 3, 0.2)
-
-[sub_resource type="BoxMesh" id="DintelMesh"]
-material = SubResource("ParedMat")
-size = Vector3(1.2, 0.9, 0.2)
-
-[sub_resource type="BoxShape3D" id="DintelShape"]
-size = Vector3(1.2, 0.9, 0.2)
+[sub_resource type="BoxShape3D" id="SueloFinalShape"]
+size = Vector3(4, 0.2, 4)
 
 [node name="Main" type="Node3D" unique_id=1954441847]
 script = ExtResource("1_main")
@@ -177,7 +136,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
 [node name="Mundo" type="Node3D" parent="." unique_id=465167133]
 
 [node name="Suelo" type="StaticBody3D" parent="Mundo" unique_id=1912186434]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0.5)
 
 [node name="Malla" type="MeshInstance3D" parent="Mundo/Suelo" unique_id=580943343]
 mesh = SubResource("SueloMesh")
@@ -185,136 +144,35 @@ mesh = SubResource("SueloMesh")
 [node name="Colision" type="CollisionShape3D" parent="Mundo/Suelo" unique_id=107505222]
 shape = SubResource("SueloShape")
 
-[node name="Mesa" type="StaticBody3D" parent="Mundo" unique_id=43141667]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -1)
+[node name="Cadena" type="Node3D" parent="Mundo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+script = ExtResource("22_cadena")
 
-[node name="Tablero" type="MeshInstance3D" parent="Mundo/Mesa" unique_id=850500355]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, 0)
-mesh = SubResource("TableroMesh")
+[node name="Sala1" parent="Mundo/Cadena" instance=ExtResource("23_puzzle_cajas")]
+titulo = "SALA 1"
 
-[node name="Pata1" type="MeshInstance3D" parent="Mundo/Mesa" unique_id=940550288]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54, -0.025, -0.24)
-mesh = SubResource("PataMesh")
+[node name="Sala2" parent="Mundo/Cadena" instance=ExtResource("23_puzzle_cajas")]
+titulo = "SALA 2"
 
-[node name="Pata2" type="MeshInstance3D" parent="Mundo/Mesa" unique_id=1893826772]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.54, -0.025, -0.24)
-mesh = SubResource("PataMesh")
+[node name="Sala3" parent="Mundo/Cadena" instance=ExtResource("23_puzzle_cajas")]
+titulo = "SALA 3"
 
-[node name="Pata3" type="MeshInstance3D" parent="Mundo/Mesa" unique_id=1322472953]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54, -0.025, 0.24)
-mesh = SubResource("PataMesh")
+[node name="Final" type="Node3D" parent="Mundo/Cadena"]
 
-[node name="Pata4" type="MeshInstance3D" parent="Mundo/Mesa" unique_id=902100796]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.54, -0.025, 0.24)
-mesh = SubResource("PataMesh")
+[node name="Suelo" type="StaticBody3D" parent="Mundo/Cadena/Final"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -2)
 
-[node name="Colision" type="CollisionShape3D" parent="Mundo/Mesa" unique_id=436171413]
-shape = SubResource("MesaShape")
+[node name="Malla" type="MeshInstance3D" parent="Mundo/Cadena/Final/Suelo"]
+mesh = SubResource("SueloFinalMesh")
 
-[node name="CajaRoja" parent="Mundo" unique_id=1601024770 instance=ExtResource("12_caja")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.86, -1)
-mass = 1.2
-color = Color(0.9, 0.3, 0.2, 1)
-tamano = 0.12
-clave = "rojo"
+[node name="Colision" type="CollisionShape3D" parent="Mundo/Cadena/Final/Suelo"]
+shape = SubResource("SueloFinalShape")
 
-[node name="CajaAzul" parent="Mundo" unique_id=1997713094 instance=ExtResource("12_caja")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, -1)
-mass = 1.2
-color = Color(0.2, 0.4, 0.9, 1)
-tamano = 0.12
-clave = "azul"
+[node name="ZonaSalida" parent="Mundo/Cadena/Final" instance=ExtResource("15_zona")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.5)
 
-[node name="CajaGrande" parent="Mundo" unique_id=1536848301 instance=ExtResource("12_caja")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.87, -1)
-mass = 1.2
-color = Color(1, 0.8, 0.1, 1)
-tamano = 0.12
-clave = "amarillo"
-
-[node name="Escape" type="Node3D" parent="Mundo" unique_id=228771508]
-
-[node name="ParedIzq" type="StaticBody3D" parent="Mundo/Escape" unique_id=1244811626]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 1.5, -4)
-
-[node name="Malla" type="MeshInstance3D" parent="Mundo/Escape/ParedIzq" unique_id=1728339592]
-mesh = SubResource("ParedMesh")
-
-[node name="Colision" type="CollisionShape3D" parent="Mundo/Escape/ParedIzq" unique_id=99307987]
-shape = SubResource("ParedShape")
-
-[node name="ParedDer" type="StaticBody3D" parent="Mundo/Escape" unique_id=1647734592]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 1.5, -4)
-
-[node name="Malla" type="MeshInstance3D" parent="Mundo/Escape/ParedDer" unique_id=1760547533]
-mesh = SubResource("ParedMesh")
-
-[node name="Colision" type="CollisionShape3D" parent="Mundo/Escape/ParedDer" unique_id=558266112]
-shape = SubResource("ParedShape")
-
-[node name="Dintel" type="StaticBody3D" parent="Mundo/Escape" unique_id=1531376617]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, -4)
-
-[node name="Malla" type="MeshInstance3D" parent="Mundo/Escape/Dintel" unique_id=145576915]
-mesh = SubResource("DintelMesh")
-
-[node name="Colision" type="CollisionShape3D" parent="Mundo/Escape/Dintel" unique_id=151031850]
-shape = SubResource("DintelShape")
-
-[node name="Puerta" parent="Mundo/Escape" unique_id=1297290015 instance=ExtResource("13_puerta")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, -4)
-ancho = 1.2
-
-[node name="Boton" parent="Mundo/Escape" unique_id=1934689203 instance=ExtResource("14_boton")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 0, -3.5)
-etiqueta = "ABRIR"
-activo = false
-
-[node name="CartelEscape" parent="Mundo/Escape" unique_id=1960013823 instance=ExtResource("11_cartel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, -3.85)
-tamano_letra = 160
-color_texto = Color(1, 0.25, 0.2, 1)
-tamano = Vector2(2.4, 0.8)
-
-[node name="CartelBoton" parent="Mundo/Escape" unique_id=760007953 instance=ExtResource("11_cartel")]
-transform = Transform3D(0.8687291, 0, -0.4952881, 0, 1, 0, 0.4952881, 0, 0.8687291, 1.9, 1.4289271, -3.4)
-texto = "Resuelve el puzzle de las cajas para activar el botón"
-tamano_letra = 40
-color_fondo = Color(0.15, 0.25, 0.45, 1)
-tamano = Vector2(0.8, 0.4)
-con_poste = true
-
-[node name="PuzzleCubos" type="Node3D" parent="Mundo/Escape" unique_id=784094750]
-script = ExtResource("21_puzzle")
-
-[node name="ReceptorIzq" parent="Mundo/Escape/PuzzleCubos" unique_id=2106402336 instance=ExtResource("20_receptor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, -3.6)
-clave = "azul"
-etiqueta = "1"
-
-[node name="ReceptorCentro" parent="Mundo/Escape/PuzzleCubos" unique_id=1699452172 instance=ExtResource("20_receptor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -3.6)
-clave = "amarillo"
-etiqueta = "2"
-
-[node name="ReceptorDer" parent="Mundo/Escape/PuzzleCubos" unique_id=991431601 instance=ExtResource("20_receptor")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 0, -3.6)
-etiqueta = "3"
-
-[node name="CartelPista" parent="Mundo/Escape" unique_id=795333065 instance=ExtResource("11_cartel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 1.75, -3.85)
-texto = "El cielo a la izquierda,
-el sol en el centro
-y el fuego a la derecha"
-tamano_letra = 44
-color_fondo = Color(0.25, 0.15, 0.3, 1)
-tamano = Vector2(1.5, 0.45)
-
-[node name="ZonaSalida" parent="Mundo/Escape" unique_id=561585965 instance=ExtResource("15_zona")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -6)
-
-[node name="CartelSalida" parent="Mundo/Escape" unique_id=1787112187 instance=ExtResource("11_cartel")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -7.5)
+[node name="CartelSalida" parent="Mundo/Cadena/Final" instance=ExtResource("11_cartel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -3.2)
 texto = "SALIDA"
 tamano_letra = 100
 color_fondo = Color(0.1, 0.45, 0.15, 1)
@@ -322,7 +180,4 @@ con_poste = true
 altura_poste = 1.7
 
 [connection signal="xr_started" from="StartXR" to="." method="_on_start_xr_xr_started"]
-[connection signal="pulsado" from="Mundo/Escape/Boton" to="Mundo/Escape/Puerta" method="alternar"]
-[connection signal="deshecho" from="Mundo/Escape/PuzzleCubos" to="." method="_on_puzzle_cubos_deshecho"]
-[connection signal="resuelto" from="Mundo/Escape/PuzzleCubos" to="." method="_on_puzzle_cubos_resuelto"]
-[connection signal="jugador_entro" from="Mundo/Escape/ZonaSalida" to="." method="_on_zona_salida_jugador_entro"]
+[connection signal="jugador_entro" from="Mundo/Cadena/Final/ZonaSalida" to="." method="_on_zona_salida_jugador_entro"]
