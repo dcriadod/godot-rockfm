@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://escenas/reutilizables/receptor.gd" id="1_receptor"]
+[ext_resource type="PackedScene" uid="uid://ce7vysyvondf8" path="res://addons/godot-xr-tools/objects/snap_zone.tscn" id="2_snap"]
+[ext_resource type="Texture2D" path="res://texturas/metal.png" id="3_tex"]
+
+[sub_resource type="StandardMaterial3D" id="PedestalMat"]
+albedo_color = Color(0.45, 0.46, 0.5, 1)
+albedo_texture = ExtResource("3_tex")
+metallic = 0.5
+roughness = 0.45
+texture_filter = 5
+
+[sub_resource type="BoxMesh" id="PedestalMesh"]
+resource_local_to_scene = true
+material = SubResource("PedestalMat")
+size = Vector3(0.24, 0.9, 0.24)
+
+[sub_resource type="BoxShape3D" id="PedestalShape"]
+resource_local_to_scene = true
+size = Vector3(0.24, 0.9, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="PlacaMat"]
+resource_local_to_scene = true
+albedo_color = Color(0.5, 0.5, 0.52, 1)
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="PlacaMesh"]
+resource_local_to_scene = true
+material = SubResource("PlacaMat")
+size = Vector3(0.2, 0.02, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="LuzMat"]
+resource_local_to_scene = true
+albedo_color = Color(0.08, 0.08, 0.08, 1)
+emission_enabled = true
+emission = Color(0.08, 0.08, 0.08, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="LuzMesh"]
+resource_local_to_scene = true
+material = SubResource("LuzMat")
+size = Vector3(0.16, 0.03, 0.01)
+
+[sub_resource type="SphereShape3D" id="SnapShape"]
+resource_local_to_scene = true
+radius = 0.15
+
+[node name="Receptor" type="Node3D"]
+script = ExtResource("1_receptor")
+
+[node name="Pedestal" type="StaticBody3D" parent="."]
+
+[node name="Malla" type="MeshInstance3D" parent="Pedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("PedestalMesh")
+
+[node name="Colision" type="CollisionShape3D" parent="Pedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("PedestalShape")
+
+[node name="Placa" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.91, 0)
+mesh = SubResource("PlacaMesh")
+
+[node name="Luz" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.121)
+mesh = SubResource("LuzMesh")
+
+[node name="SnapZone" parent="." instance=ExtResource("2_snap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
+grab_distance = 0.15
+
+[node name="CollisionShape3D" parent="SnapZone" index="0"]
+shape = SubResource("SnapShape")
+
+[node name="Etiqueta" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0.121)
+pixel_size = 0.001
+font_size = 40
+outline_size = 6

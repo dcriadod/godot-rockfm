@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://escenas/reutilizables/cartel.gd" id="1_cartel"]
+
+[sub_resource type="StandardMaterial3D" id="PanelMat"]
+resource_local_to_scene = true
+albedo_color = Color(0.1, 0.1, 0.12, 1)
+
+[sub_resource type="BoxMesh" id="PanelMesh"]
+resource_local_to_scene = true
+material = SubResource("PanelMat")
+size = Vector3(1.2, 0.5, 0.05)
+
+[sub_resource type="BoxShape3D" id="PanelShape"]
+resource_local_to_scene = true
+size = Vector3(1.2, 0.5, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="PosteMat"]
+albedo_color = Color(0.4, 0.3, 0.2, 1)
+
+[sub_resource type="CylinderMesh" id="PosteMesh"]
+resource_local_to_scene = true
+material = SubResource("PosteMat")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 1.0
+
+[node name="Cartel" type="Node3D"]
+script = ExtResource("1_cartel")
+
+[node name="Panel" type="StaticBody3D" parent="."]
+
+[node name="Malla" type="MeshInstance3D" parent="Panel"]
+mesh = SubResource("PanelMesh")
+
+[node name="Colision" type="CollisionShape3D" parent="Panel"]
+shape = SubResource("PanelShape")
+
+[node name="Texto" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.03)
+pixel_size = 0.002
+text = "ESCAPE"
+font_size = 64
+outline_size = 8
+autowrap_mode = 3
+width = 540.0
+
+[node name="Poste" type="MeshInstance3D" parent="."]
+visible = false
+mesh = SubResource("PosteMesh")
