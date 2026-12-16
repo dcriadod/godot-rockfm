@@ -7,9 +7,9 @@ La columna **12-SACTOS** indica lo que ya está en el PC del aula (revisado el 2
 |---|---|---|---|
 | 1 | Godot (versión estándar, no .NET) | **Godot 4.8**, la misma en todos los PCs | ✅ 4.8 RC1 en el Escritorio |
 | 2 | Plantillas de exportación | Las de **la misma versión** que Godot | ✅ 4.8.rc1 |
-| 3 | Java JDK 17 | OpenJDK 17 (Temurin, Microsoft o Liberica) | ✅ `C:\Program Files\Java\jdk-17`. Godot apunta a JDK 22 y también exporta |
-| 4 | Android SDK | platform-tools, build-tools 35.x, platforms android-35 o superior, cmdline-tools | ✅ El que gestiona Godot (`%APPDATA%\Godot\android-sdk`) |
-| 5 | Rutas en Godot | Java SDK y Android SDK en la configuración del editor | ✅ Configuradas |
+| 3 | Java JDK | Lo instala Godot 4.8 (*Proyecto › Setup Android Build...*). A mano: OpenJDK 17 (sirven mayores) | ✅ `C:\Program Files\Java\jdk-17`. Godot apunta a JDK 22 y también exporta |
+| 4 | Android SDK | Lo instala Godot 4.8. A mano: platform-tools, build-tools 36.1.0, platforms android-36, cmdline-tools y licencias aceptadas | ✅ El que gestiona Godot (`%APPDATA%\Godot\android-sdk`) |
+| 5 | Rutas en Godot | Java SDK y Android SDK en la configuración del editor (las pone Godot si los instala él) | ✅ Configuradas |
 | 6 | Primera compilación (caché de Gradle) | Exportar una vez antes de la jam | ✅ Hecha (APK de 87 MB) |
 | 7 | adb | Viene con platform-tools | ✅ |
 | 8 | Driver USB / permiso en las gafas | Aceptar la depuración USB dentro de las gafas | ❓ Sin probar (no había gafas conectadas) |
@@ -29,13 +29,20 @@ La jam se hace con **Godot 4.8**. El proyecto se migró desde 4.7 el 2026-12-09 
 
 1. **Godot:** descargar de <https://godotengine.org/download/archive/> la versión acordada (*Standard*, win64), descomprimirla en una carpeta fija (por ejemplo `C:\Godot`) y crear un acceso directo.
 2. **Plantillas de exportación:** abrir Godot → *Editor › Administrar plantillas de exportación › Descargar e instalar*. Son unos 1 GB.
-3. **JDK 17:** instalar OpenJDK 17, por ejemplo con `winget install EclipseAdoptium.Temurin.17.JDK`.
-4. **Android SDK**, por uno de estos caminos:
-   - **Android Studio:** *SDK Manager* → *SDK Platforms*: Android 15 (API 35) o superior; *SDK Tools*: Build-Tools, Command-line Tools, Platform-Tools.
-   - Dejar que Godot lo gestione, como en 12-SACTOS (`%APPDATA%\Godot\android-sdk`).
-5. **Rutas en Godot:** *Editor › Configuración del editor › Exportar › Android*:
-   - **Java SDK Path:** la carpeta del JDK, por ejemplo `C:\Program Files\Eclipse Adoptium\jdk-17…`.
-   - **Android SDK Path:** la carpeta del SDK. Con Android Studio suele ser `%LOCALAPPDATA%\Android\Sdk`.
+3. **Java y Android SDK (lo recomendado):** con el proyecto abierto, *Proyecto › Setup Android Build...*.
+   También sale un aviso con enlace en *Proyecto › Exportar...* cuando faltan.
+   - Godot 4.8 pregunta, descarga e instala el JDK y el Android SDK en una carpeta suya (en 12-SACTOS, `%APPDATA%\Godot\android-sdk`) y deja puestas las rutas.
+   - No hace falta Android Studio. Sí hace falta internet.
+   - Novedad de Godot 4.8: con 4.7 o anteriores hay que instalarlo todo a mano.
+4. **A mano (alternativa al paso 3):**
+   - **JDK:** OpenJDK 17, por ejemplo con `winget install EclipseAdoptium.Temurin.17.JDK`. Las versiones mayores funcionan (12-SACTOS exporta con la 22), pero la recomendada es la 17.
+   - **Android SDK:** `platform-tools`, `build-tools` **36.1.0**, `platforms` **android-36** y `cmdline-tools`, con las licencias aceptadas.
+     Son las versiones que pide la plantilla de compilación de Android de la 4.8 (`config.gradle`).
+     La guía oficial añade el NDK 29.0.14206865 y CMake 3.22.1: la plantilla no compila código nativo y ha exportado sin ellos.
+   - Con Android Studio, en el *SDK Manager*: *SDK Platforms* › Android 16 (API 36); *SDK Tools* › Build-Tools 36.1.0, Command-line Tools y Platform-Tools.
+5. **Rutas en Godot** (solo si se instaló a mano): *Editor › Configuración del editor › Exportar › Android*:
+   - **Java SDK Path:** la carpeta del JDK, no `bin`. Por ejemplo `C:\Program Files\Eclipse Adoptium\jdk-17…`.
+   - **Android SDK Path:** la carpeta que contiene `platform-tools\adb.exe`. Con Android Studio suele ser `%LOCALAPPDATA%\Android\Sdk`.
 6. **Primera exportación:**
    1. Abrir `plantilla_xr_pico4/project.godot`.
    2. *Proyecto › Instalar plantilla de compilación de Android*.

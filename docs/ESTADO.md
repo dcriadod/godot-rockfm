@@ -51,7 +51,10 @@
    - Abrir `main.tscn` en el editor y comprobar que se ven las salas (el nodo `Sala` es `@tool`) y que no queda la escena «modificada» al abrirla.
    - Recorrerlo con las gafas: que la puerta de entrada no golpee al cerrarse y que el teletransporte no pase por encima de las paredes.
    - Si dos salas giran hacia el mismo lado (izquierda + izquierda), la tercera puede solaparse con la primera. La cadena no lo comprueba.
-5. **Ejecutar el proyecto sin pantalla se cuelga** (`--headless` con un script o una escena) porque OpenXR está activado.
+5. **rationalis no tiene el binario de Godot 4.8** (visto el 2026-12-16). `~/Applications/godot-4.8-rc3/` ya no existe
+   y no hay ningún `Godot_v4.8*` en el disco; solo quedan las plantillas en `~/.local/share/godot/export_templates/4.8.rc3/`.
+   Hasta reinstalarlo, en este equipo no se puede abrir ni exportar el proyecto (la 4.7.2 del sistema no vale).
+6. **Ejecutar el proyecto sin pantalla se cuelga** (`--headless` con un script o una escena) porque OpenXR está activado.
    Con `--xr-mode off` funciona. `--import` no se ve afectado.
 
 ## Siguientes pasos
@@ -64,6 +67,8 @@
 - [ ] Probar la plantilla en las gafas desde 12-SACTOS con la 4.8 y confirmar el espejo con `tools/espejo_pico.bat`.
 - [ ] Cuando salga la 4.8 estable, pasar todos los PCs a ella (LEEME › «Cambiar de versión de Godot»).
 - [ ] Hacer la primera compilación en cada PC del aula antes de la jam (caché de Gradle).
+- [ ] **rationalis:** volver a instalar la 4.8 (la misma que 12-SACTOS) y corregir la ruta en `CLAUDE.local.md` (problema abierto 5).
+- [ ] Probar *Proyecto › Setup Android Build...* en un PC limpio y anotar qué componentes del SDK instala y dónde.
 - [ ] Decidir si se reparte un mismo keystore de depuración en el aula.
 - [ ] Empezar `SERIE_PROYECTOS.md` paso 1.
 
@@ -73,7 +78,7 @@ Las rutas concretas de cada equipo van en su `CLAUDE.local.md`, que no se versio
 
 | | 12-SACTOS (aula, Windows 11) | rationalis (Linux) |
 |---|---|---|
-| Godot | 4.8 RC1 (**pasar a RC3**) | 4.8 RC3, binario suelto. El del sistema sigue en 4.7.2 (pacman) y no se usa para este proyecto |
+| Godot | 4.8 RC1 (**pasar a RC3**) | **Falta**: el binario suelto de la 4.8 RC3 ya no está (2026-12-16). El del sistema sigue en 4.7.2 (pacman) y no se usa para este proyecto |
 | Plantillas de exportación | 4.8.rc1 | 4.8.rc3 |
 | JDK 17 | Sí, pero Godot apunta a JDK 22 y exporta bien | Sí (17 por defecto) |
 | Android SDK | El que gestiona Godot: build-tools 35/36.1, android-36 | build-tools 34/36.1, android-34/36 |
@@ -81,6 +86,13 @@ Las rutas concretas de cada equipo van en su `CLAUDE.local.md`, que no se versio
 | Exportación probada | Sí, APK de 87 MB con 4.8 RC1 (2026-12-09) | Con 4.7 (antes de migrar); con la RC3 todavía no |
 
 ## Historial
+
+- **2026-12-16 (rationalis):**
+  - Requisitos de instalación al día con Godot 4.8 en `LEEME.md` y `docs/INSTALACION_ALUMNOS.md`:
+    - Camino recomendado: *Proyecto › Setup Android Build...*, que descarga e instala el JDK y el Android SDK (novedad de 4.8, según la documentación oficial).
+    - Camino a mano: JDK 17, `build-tools` 36.1.0, `android-36`, `platform-tools`, `cmdline-tools` y licencias.
+      Las versiones salen del `config.gradle` de la plantilla Android de la 4.8 RC3 (Gradle 8.14.5).
+  - Visto que falta el binario de la 4.8 RC3 en este equipo (problema abierto 5). No se ha exportado ni abierto el proyecto.
 
 - **2026-12-09 (rationalis):**
   - `git pull` de la migración a 4.8. Instalada la 4.8 RC3 (binario suelto) y sus plantillas. La RC3 no reescribe nada del proyecto migrado con la RC1.

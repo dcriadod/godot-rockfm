@@ -29,12 +29,26 @@ Proyecto base de realidad virtual para la Game Jam. Al abrirlo ya tenéis:
 
 ## Requisitos en cada PC (una sola vez)
 
+Desde Godot 4.8 casi todo se instala **desde el propio Godot**. No hace falta Android Studio.
+
 1. **Godot 4.8 estándar** (no la versión .NET/C#). Todos los PCs del aula con **la misma** versión exacta.
 2. **Plantillas de exportación** de esa misma versión: en Godot, *Editor > Administrar plantillas de exportación > Descargar e instalar*.
-3. **OpenJDK 17** y el **Android SDK** (lo más fácil: instalar Android Studio y abrir el *SDK Manager*).
-4. En Godot, *Editor > Configuración del editor > Exportar > Android*: rellenar la ruta del **Java SDK** y del **Android SDK**.
+3. **Java y Android SDK:** en Godot, *Proyecto > Setup Android Build...* (también sale un aviso con enlace en
+   *Proyecto > Exportar...* si faltan). Godot pregunta, descarga e instala el **JDK** y el **Android SDK** en su propia carpeta
+   y deja puestas las rutas.
 
-Guía oficial: <https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html>
+Hace falta **internet** la primera vez: lo descargan Godot y, en la primera exportación, Gradle.
+
+### Si lo preferís a mano
+
+- **OpenJDK 17.** Sirven versiones mayores, pero la recomendada es la 17.
+- **Android SDK** con `platform-tools`, `build-tools` **36.1.0**, `platforms` **android-36** y `cmdline-tools`, con las licencias aceptadas.
+  - La guía oficial añade el NDK 29.0.14206865 y CMake 3.22.1. La plantilla no compila código nativo y ha exportado sin ellos.
+  - En Linux, **no uséis el Android SDK de los repositorios de la distribución**: suele estar anticuado.
+- Luego, en *Editor > Configuración del editor > Exportar > Android*, rellenad **Java SDK Path** (la carpeta del JDK, no `bin`)
+  y **Android SDK Path** (la que contiene `platform-tools/adb`).
+
+Guía oficial: <https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_android.html>
 
 ## Preparar las gafas Pico 4 (una sola vez por gafas)
 
