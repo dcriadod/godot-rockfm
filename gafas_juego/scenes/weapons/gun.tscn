@@ -1,0 +1,48 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/gun.gd" id="1"]
+[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/objects/grab_points/grab_point_snap.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_model.gd" id="3"]
+
+[sub_resource type="BoxShape3D" id="HoldShape"]
+size = Vector3(0.07, 0.2, 0.9)
+
+[sub_resource type="QuadMesh" id="FlashQuad"]
+size = Vector2(0.16, 0.16)
+
+[node name="Gun" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 196615
+freeze_mode = 1
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -0.22)
+shape = SubResource("HoldShape")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="GrabPointSnap" parent="." instance=ExtResource("2")]
+
+[node name="Sight" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.122, -0.17)
+
+[node name="Muzzle" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, -0.78)
+
+[node name="Flash" type="MeshInstance3D" parent="Muzzle"]
+mesh = SubResource("FlashQuad")
+
+[node name="FlashLight" type="OmniLight3D" parent="Muzzle"]
+light_color = Color(1, 0.7, 0.3, 1)
+light_energy = 3.0
+omni_range = 5.0
+
+[node name="AmmoLabel" type="Label3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.5, 0.866, 0, 0.866, -0.5, 0.032, 0.05, -0.05)
+pixel_size = 0.0006
+text = "30"
+font_size = 48
+outline_size = 10
+modulate = Color(0.5, 1, 0.6, 1)

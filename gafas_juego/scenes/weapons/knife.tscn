@@ -1,0 +1,39 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/knife.gd" id="1"]
+[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/objects/grab_points/grab_point_snap.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_model.gd" id="3"]
+
+[sub_resource type="BoxShape3D" id="HoldShape"]
+size = Vector3(0.05, 0.08, 0.4)
+
+[sub_resource type="BoxShape3D" id="BladeShape"]
+size = Vector3(0.05, 0.08, 0.28)
+
+[node name="Knife" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 196615
+freeze_mode = 1
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.11)
+shape = SubResource("HoldShape")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("3")
+type = 1
+
+[node name="GrabPointSnap" parent="." instance=ExtResource("2")]
+
+[node name="Blade" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 128
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Blade"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.18)
+shape = SubResource("BladeShape")
+
+[node name="Tip" type="Marker3D" parent="Blade"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)
