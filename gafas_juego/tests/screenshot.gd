@@ -14,6 +14,8 @@ func _ready() -> void:
 		out = args[0]
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
+	# El viñeteado es para la cámara del visor; se oculta en la cámara de captura.
+	main.get_node("Player/XRCamera3D/Vignette").visible = false
 	cam = Camera3D.new()
 	cam.fov = 80
 	add_child(cam)

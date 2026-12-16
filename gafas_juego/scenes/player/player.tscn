@@ -69,3 +69,4 @@ step_turn_angle = 30.0
 step_turn_delay = 0.25
 
 [node name="PlayerBody" parent="." instance=ExtResource("2")]
+player_calibrate_height = false

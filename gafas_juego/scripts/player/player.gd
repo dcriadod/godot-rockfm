@@ -64,6 +64,35 @@ func _process(delta: float) -> void:
 	if _hud_timer <= 0.0:
 		_hud_timer = 0.2
 		_update_hud()
+	_check_floor(delta)
+
+
+var _tracked_time := 0.0
+var _height_warned := false
+
+
+## Rescate si el jugador atraviesa el suelo y aviso si la altura de la cabeza no tiene sentido
+## (pasa cuando las gafas no tienen configurado el suelo o están en modo sentado/estático).
+func _check_floor(delta: float) -> void:
+	var body := get_node_or_null("PlayerBody") as XRToolsPlayerBody
+	if global_position.y < -1.5 or (body and body.global_position.y < -1.5):
+		push_warning("Jugador bajo el suelo: se recoloca en el inicio")
+		if body:
+			body.teleport(Transform3D(Basis.IDENTITY, Vector3(0, 0.1, 0)))
+		else:
+			global_position = Vector3.ZERO
+
+	if _height_warned or not XRServer.primary_interface:
+		return
+	# La cámara empieza en (0,0,0) hasta que llega la primera pose del visor.
+	if not camera.position.is_zero_approx():
+		_tracked_time += delta
+	if _tracked_time > 2.0:
+		_height_warned = true
+		var h := camera.position.y
+		print("Altura de la cabeza sobre el suelo: %.2f m" % h)
+		if h < 0.7:
+			show_message("La cabeza está a %.1f m del suelo.\nQuítate las gafas, ve a Ajustes > Límite de seguridad\ny elige modo de pie (escala de sala). Luego reinicia el juego." % h, 12.0)
 
 
 func head_position() -> Vector3:
