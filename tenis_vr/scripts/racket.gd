@@ -122,7 +122,7 @@ func swing_speed() -> float:
 
 ## Cruce del plano de las cuerdas (x = 0 local) entre a y b, dentro del óvalo. Devuelve {point}.
 func face_crossing(a: Vector3, b: Vector3) -> Dictionary:
-	var r := Court.BALL_R
+	var r := Court.BALL_R + 0.04  # margen: no hace falta dar con el centro exacto
 	# se acepta el contacto si la bola toca el plano (teniendo en cuenta su radio)
 	var da := a.x
 	var db := b.x
@@ -134,7 +134,7 @@ func face_crossing(a: Vector3, b: Vector3) -> Dictionary:
 	var c := a.lerp(b, t)
 	var dy := c.y - HEAD_CENTER.y
 	var dz := c.z - HEAD_CENTER.z
-	var e := (dy * dy) / pow(HEAD_HALF.x + r, 2) + (dz * dz) / pow(HEAD_HALF.y + r, 2)
+	var e := (dy * dy) / pow(HEAD_HALF.x + r + 0.04, 2) + (dz * dz) / pow(HEAD_HALF.y + r + 0.04, 2)
 	if e > 1.0:
 		return {}
 	return {"point": Vector3(0, c.y, c.z)}

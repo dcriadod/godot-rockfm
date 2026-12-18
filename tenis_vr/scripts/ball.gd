@@ -25,9 +25,13 @@ var _trail: MeshInstance3D
 var _trail_pts: Array[Vector3] = []
 var _trail_mesh: ImmediateMesh
 var _mesh: MeshInstance3D
+var _hint: MeshInstance3D
+## Saque del jugador en curso: {deuce} para que la ayuda apunte al cuadro correcto.
+var serve_box := {}
 
 
 func _ready() -> void:
+	_build_hint()
 	add_to_group("ball")
 	_mesh = MeshInstance3D.new()
 	var s := SphereMesh.new()
@@ -89,6 +93,48 @@ func _ready() -> void:
 	hide_ball()
 
 
+## Indicador de bote: aro en el suelo donde va a caer la bola (amarillo si viene a tu campo).
+func _build_hint() -> void:
+	_hint = MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.16
+	tor.outer_radius = 0.22
+	tor.rings = 24
+	tor.ring_segments = 4
+	_hint.mesh = tor
+	_hint.scale = Vector3(1, 0.04, 1)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 0.95, 0.2, 0.85)
+	_hint.material_override = m
+	_hint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hint.top_level = true
+	_hint.visible = false
+	add_child(_hint)
+
+
+## Calcula el próximo bote con la misma física y coloca el aro.
+func _update_hint() -> void:
+	if _hint == null:
+		return
+	if not Tennis.landing_hint or state != State.FREE:
+		_hint.visible = false
+		return
+	if Vector2(phys.v.x, phys.v.z).length() < 3.0:
+		_hint.visible = false  # lanzamiento del saque: no hace falta
+		return
+	var fb := BallPhysics.first_bounce(phys, 4.0)
+	if fb.is_empty():
+		_hint.visible = false
+		return
+	var p: Vector3 = fb.p
+	_hint.global_position = Vector3(p.x, 0.012, p.z)
+	var mine := p.z > 0.0
+	(_hint.material_override as StandardMaterial3D).albedo_color = Color(1, 0.95, 0.2, 0.9) if mine else Color(0.4, 0.85, 1.0, 0.6)
+	_hint.visible = true
+
+
 static func _shadow_texture() -> Texture2D:
 	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 	for y in 32:
@@ -102,6 +148,8 @@ static func _shadow_texture() -> Texture2D:
 
 func hide_ball() -> void:
 	state = State.HIDDEN
+	if _hint:
+		_hint.visible = false
 	visible = false
 	holder = null
 	_trail_pts.clear()
@@ -114,6 +162,8 @@ func hold(by: Node3D, offset := Vector3.ZERO) -> void:
 	hold_offset = offset
 	visible = true
 	last_hitter = -1
+	if _hint:
+		_hint.visible = false
 	phys.v = Vector3.ZERO
 	phys.w = Vector3.ZERO
 	_trail_pts.clear()
@@ -129,7 +179,9 @@ func launch(pos: Vector3, vel: Vector3, spin := Vector3.ZERO) -> void:
 	phys.w = spin
 	phys.rng_seed = randi() % 1000
 	global_position = pos
+	last_hitter = -1
 	_hit_cd.clear()
+	_update_hint()
 
 
 ## Golpe aplicado por código (rival, máquina): la bola sale con esta velocidad y giro.
@@ -143,6 +195,7 @@ func strike(vel: Vector3, spin: Vector3, by: int) -> void:
 	phys.rng_seed = randi() % 1000
 	last_hitter = by
 	_hit_cd.clear()
+	_update_hint()
 	Sfx.play("hit", phys.p, linear_to_db(clampf(vel.length() / 25.0, 0.3, 1.4)))
 	struck.emit(by, vel.length())
 
@@ -176,11 +229,13 @@ func _physics_process(delta: float) -> void:
 				if ev & BallPhysics.NET_CORD:
 					Sfx.play("net", phys.p, -4.0, 1.3)
 					net_touched.emit(true)
+					_update_hint()
 				if ev & BallPhysics.NET:
 					Sfx.play("net", phys.p)
 					net_touched.emit(false)
 				if ev & BallPhysics.BOUNCE:
 					Sfx.play("bounce", phys.p, linear_to_db(clampf(absf(phys.v.y) / 6.0, 0.15, 1.0)))
+					_hint.visible = false
 					bounced.emit(phys.p)
 				if ev & BallPhysics.WALL:
 					Sfx.play("bounce", phys.p, -6.0, 0.7)
@@ -191,19 +246,26 @@ func _physics_process(delta: float) -> void:
 			_update_trail()
 
 
+## Distancia a la cabeza de la raqueta a la que la bola cuenta como golpeada aunque no cruce las cuerdas.
+const NEAR_HIT := 0.32
+
 ## Barrido contra cada raqueta: se pasa la bola al espacio de la raqueta en el fotograma anterior y
-## en el actual; si cruza el plano de las cuerdas dentro del óvalo, hay golpe.
+## en el actual; si cruza el plano de las cuerdas dentro del óvalo (con margen), hay golpe.
+## Si no lo cruza pero pasa cerca de la cabeza acercándose a ella, también cuenta (golpe "por cercanía").
 func _check_rackets(prev: Vector3, cur: Vector3, delta: float) -> void:
 	for node in get_tree().get_nodes_in_group("rackets"):
 		var r := node as Racket
-		if r == null or not r.is_active() or _hit_cd.has(r):
+		if r == null or not r.is_active() or _hit_cd.has(r) or last_hitter == r.owner_id:
 			continue
 		var a := r.prev_xf.affine_inverse() * prev
 		var b := r.global_transform.affine_inverse() * cur
 		var hit := r.face_crossing(a, b)
+		var local_point := Racket.HEAD_CENTER
 		if hit.is_empty():
-			continue
-		var local_point: Vector3 = hit.point
+			if not _near_head(r, prev, cur):
+				continue
+		else:
+			local_point = hit.point
 		var p_prev := r.prev_xf * local_point
 		var p_cur := r.global_transform * local_point
 		var racket_v := (p_cur - p_prev) / maxf(delta, 0.0001)
@@ -212,10 +274,30 @@ func _check_rackets(prev: Vector3, cur: Vector3, delta: float) -> void:
 		return
 
 
+## La bola pasa a menos de NEAR_HIT de la cabeza de la raqueta (movimiento relativo entre fotogramas)
+## y se está acercando a ella.
+func _near_head(r: Racket, prev: Vector3, cur: Vector3) -> bool:
+	var h0 := r.prev_xf * Racket.HEAD_CENTER
+	var h1 := r.global_transform * Racket.HEAD_CENTER
+	var r0 := prev - h0
+	var r1 := cur - h1
+	var d := r1 - r0
+	if r0.dot(d) >= 0.0:
+		return false  # ya se aleja
+	var t := clampf(-r0.dot(d) / maxf(d.length_squared(), 1e-6), 0.0, 1.0)
+	return (r0 + d * t).length() < NEAR_HIT
+
+
 func _apply_racket_hit(r: Racket, racket_v: Vector3, n: Vector3, at: Vector3) -> void:
 	var rel := phys.v - racket_v
 	if rel.dot(n) > 0.0:
 		n = -n  # la normal apunta hacia donde sale la bola
+	# raqueta de canto o golpe por cercanía: la bola sale hacia donde va la raqueta / hacia el otro campo
+	if absf(rel.normalized().dot(n)) < 0.35:
+		var away := racket_v.normalized() if racket_v.length() > 1.5 else -rel.normalized()
+		if r.owner_id == Court.PLAYER and away.z > -0.3:
+			away = (away + Vector3(0, 0, -1.2)).normalized()
+		n = n.lerp(away, 0.7).normalized()
 	var vn := rel.dot(n)  # negativo: la bola viene hacia las cuerdas
 	var vt := rel - n * vn
 	# choque bola-raqueta (masa efectiva de la raqueta 0,25 kg, restitución 0,8)
@@ -228,10 +310,17 @@ func _apply_racket_hit(r: Racket, racket_v: Vector3, n: Vector3, at: Vector3) ->
 	# el roce de las cuerdas pone la bola a girar (liftado si se cepilla hacia arriba)
 	var spin := n.cross(vt) * (0.9 / Court.BALL_R)
 	spin = spin.limit_length(260.0)
-	if v_out.length() > 55.0:
-		v_out = v_out.normalized() * 55.0
+	if r.owner_id == Court.PLAYER:
+		# bola lenta: tus golpes también salen más despacio (el rival puede devolverlos)
+		v_out *= lerpf(1.0, Tennis.speed_factor(), 0.7)
+		# un toque flojo con la raqueta quieta aún pasa la red
+		if v_out.length() < 7.0 and phys.p.z > 0.0:
+			v_out = (v_out.normalized() + Vector3(0, 0, -1)).normalized() * 7.0
+	if v_out.length() > 50.0:
+		v_out = v_out.normalized() * 50.0
 	if Tennis.aim_assist and r.owner_id == Court.PLAYER:
 		v_out = _assist(v_out, spin)
+	serve_box = {}
 	phys.p = at + n * (Court.BALL_R + 0.01)
 	phys.v = v_out
 	phys.w = spin
@@ -239,6 +328,7 @@ func _apply_racket_hit(r: Racket, racket_v: Vector3, n: Vector3, at: Vector3) ->
 	last_hitter = r.owner_id
 	_hit_cd[r] = 0.2
 	r.on_hit(v_out.length())
+	_update_hint()
 	Sfx.play("hit", phys.p, linear_to_db(clampf(v_out.length() / 25.0, 0.3, 1.4)))
 	struck.emit(r.owner_id, v_out.length())
 
@@ -251,20 +341,30 @@ func _assist(v_out: Vector3, spin: Vector3) -> Vector3:
 	var flat := Vector3(v_out.x, 0, v_out.z)
 	var speed := v_out.length()
 	var from := phys.p
-	# profundidad deseada según la fuerza: golpes fuertes, más profundos
-	var depth := clampf(remap(speed, 8.0, 30.0, 5.5, 10.0), 4.5, 10.5)
 	var dir := flat.normalized()
-	var along := (-from.z + depth) / maxf(-dir.z, 0.2)
-	var target := from + dir * along
-	target.x = clampf(target.x, -Court.SINGLES_HALF + 0.45, Court.SINGLES_HALF - 0.45)
-	target.z = -depth
+	var target: Vector3
+	if not serve_box.is_empty():
+		# saque: al cuadro de saque correcto (deuce del rival = su derecha = -X)
+		var sx := -1.0 if serve_box.deuce else 1.0
+		var depth := clampf(remap(speed, 10.0, 35.0, 3.8, 5.6), 3.2, Court.SERVICE - 0.35)
+		var along := (-from.z + depth) / maxf(-dir.z, 0.2)
+		target = from + dir * along
+		target.x = clampf(target.x * sx, 0.35, Court.SINGLES_HALF - 0.35) * sx
+		target.z = -depth
+	else:
+		# profundidad deseada según la fuerza: golpes fuertes, más profundos
+		var depth := clampf(remap(speed, 8.0, 26.0, 5.5, 10.0), 4.5, 10.5)
+		var along := (-from.z + depth) / maxf(-dir.z, 0.2)
+		target = from + dir * along
+		target.x = clampf(target.x, -Court.SINGLES_HALF + 0.45, Court.SINGLES_HALF - 0.45)
+		target.z = -depth
 	var topspin := spin.dot(Vector3.UP.cross(dir))
 	var sol := BallPhysics.solve_shot(from, target, speed, topspin)
 	if sol.is_empty():
 		return v_out
 	var fixed: Vector3 = sol.v
-	# mezcla: no se corrige del todo para que la técnica siga contando
-	return v_out.lerp(fixed, 0.75)
+	# mezcla: no se corrige del todo para que la técnica siga contando (en el saque, casi del todo)
+	return v_out.lerp(fixed, 0.92 if not serve_box.is_empty() else 0.8)
 
 
 # ================================================================== efectos

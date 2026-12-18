@@ -202,6 +202,42 @@ func _racket_tests() -> void:
 	_check(ball.last_hitter == Court.PLAYER and ball.physics_state().v.z < -10.0,
 		"golpe con la raqueta: la bola sale hacia el rival (%.1f m/s)" % ball.physics_state().v.length())
 	ball.hide_ball()
+	# golpe por cercanía: la bola pasa a 30 cm de la cabeza sin cruzar las cuerdas
+	var side_xf := Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 1, 9))
+	var head2 := side_xf * Racket.HEAD_CENTER
+	racket.prev_xf = side_xf.translated(Vector3(0, 0, 0.2))
+	racket.global_transform = side_xf
+	var p0 := head2 + Vector3(0.0, 0.3, -0.4)
+	var p1 := head2 + Vector3(0.0, 0.3, -0.05)
+	ball.launch(p0, Vector3(0, 0, 14))
+	ball.last_hitter = Court.RIVAL
+	ball._check_rackets(p0, p1, 1.0 / 72.0)
+	_check(ball.last_hitter == Court.PLAYER and ball.physics_state().v.z < -5.0, "si la bola pasa cerca de la raqueta, cuenta como golpe")
+	# indicador de bote
+	_check(ball._hint.visible and ball._hint.global_position.z < 0.0, "indicador de dónde va a botar")
+	ball.hide_ball()
+	# lanzamiento del saque: aunque la mano vaya hacia delante, la bola sube recta
+	var pl = main.player
+	pl.prepare_serve(true)
+	var th: XRController3D = pl.toss_hand
+	var hist: Array = pl._hand_hist[th]
+	hist.clear()
+	var now := Time.get_ticks_msec() / 1000.0
+	hist.append([now - 0.1, th.global_position])
+	hist.append([now, th.global_position + Vector3(0, 0.55, -0.4)])  # mano hacia arriba y adelante
+	pl.toss()
+	var tv := ball.physics_state().v
+	_check(ball.is_free() and tv.y > 4.0 and Vector2(tv.x, tv.z).length() < 0.6, "el lanzamiento del saque sube recto (%.1f arriba, %.2f horizontal)" % [tv.y, Vector2(tv.x, tv.z).length()])
+	# ayuda en el saque: la bola va al cuadro correcto
+	ball.serve_box = {"deuce": true}
+	ball.last_hitter = -1
+	ball.phys.p = Vector3(0.8, 2.6, 12.2)
+	var v_serve := ball._assist(Vector3(-1.0, -1.0, -28.0), Vector3.ZERO)
+	var sb := BallPhysics.first_bounce(BallPhysics.new(Vector3(0.8, 2.6, 12.2), v_serve))
+	_check(not sb.is_empty() and Court.service_box_ok(sb.p, Court.PLAYER, true), "con ayuda el saque entra en el cuadro")
+	ball.serve_box = {}
+	ball.hide_ball()
+	pl.serving = false
 	racket.attach(hand)
 
 

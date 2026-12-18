@@ -299,7 +299,7 @@ func _try_hit() -> void:
 	_hit_done = true
 	var stretch := clampf((flat - 0.7) / (REACH - 0.7), 0.0, 1.0)
 	var low := clampf((0.55 - bp.y) / 0.3, 0.0, 1.0)
-	var power := _rng.randf_range(data.power.x, data.power.y) * (1.0 - 0.3 * stretch) * (1.0 - 0.15 * low)
+	var power := _rng.randf_range(data.power.x, data.power.y) * Tennis.speed_factor() * (1.0 - 0.3 * stretch) * (1.0 - 0.15 * low)
 	var tgt := _choose_target()
 	var aim_err: float = data.aim_error * (1.0 + stretch)
 	tgt.x += _rng.randfn(0.0, aim_err)
@@ -338,7 +338,7 @@ func _choose_target() -> Vector3:
 func _serve_hit() -> void:
 	var bp := ball.global_position
 	var speed: float = data.serve.y if serve_second else data.serve.x
-	speed *= _rng.randf_range(0.92, 1.04)
+	speed *= _rng.randf_range(0.92, 1.04) * lerpf(1.0, Tennis.speed_factor(), 0.85)
 	var topspin := _rng.randf_range(160.0, 240.0) if serve_second else _rng.randf_range(70.0, 130.0)
 	var tgt := serve_target
 	# al cuerpo, abierto o a la T

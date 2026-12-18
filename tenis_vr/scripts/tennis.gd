@@ -23,6 +23,13 @@ var left_handed := false
 var racket_angle := 15.0  ## grados que se inclina la raqueta respecto al mando
 var auto_position := true  ## colocar al jugador en su sitio antes de cada punto
 var smooth_turn := false
+var slow_ball := true  ## bola más lenta para que sea más fácil
+var landing_hint := true  ## marca en el suelo donde va a botar la bola
+
+
+## Factor de velocidad de los golpes del rival, de la máquina y de los tuyos.
+func speed_factor() -> float:
+	return 0.7 if slow_ball else 1.0
 
 ## Récords
 var matches_won := 0
@@ -48,6 +55,8 @@ func load_settings() -> void:
 	racket_angle = cfg.get_value("ajustes", "angulo", racket_angle)
 	auto_position = cfg.get_value("ajustes", "colocar", auto_position)
 	smooth_turn = cfg.get_value("ajustes", "giro_suave", smooth_turn)
+	slow_ball = cfg.get_value("ajustes", "bola_lenta", slow_ball)
+	landing_hint = cfg.get_value("ajustes", "indicador", landing_hint)
 	matches_won = cfg.get_value("records", "ganados", 0)
 	fastest_serve = cfg.get_value("records", "saque", 0.0)
 
@@ -61,6 +70,8 @@ func save_settings() -> void:
 	cfg.set_value("ajustes", "angulo", racket_angle)
 	cfg.set_value("ajustes", "colocar", auto_position)
 	cfg.set_value("ajustes", "giro_suave", smooth_turn)
+	cfg.set_value("ajustes", "bola_lenta", slow_ball)
+	cfg.set_value("ajustes", "indicador", landing_hint)
 	cfg.set_value("records", "ganados", matches_won)
 	cfg.set_value("records", "saque", fastest_serve)
 	var err := cfg.save(SAVE_PATH)

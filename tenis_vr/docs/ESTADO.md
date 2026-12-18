@@ -35,6 +35,14 @@ y la plantilla del profesor (`StartXR`, preset "Pico 4", mapa de acciones, XR To
 - **Entrenamiento** (`scripts/ball_machine.gd`): máquina lanzapelotas, dianas con puntos y práctica de saque.
 - **Colocación automática** entre puntos (con fundido a negro) y ajustes guardados (`scripts/tennis.gd`).
 
+## Ayudas para que sea más fácil
+- Contacto permisivo: la zona de las cuerdas tiene margen y, si la bola pasa a menos de 32 cm de la cabeza
+  de la raqueta acercándose, cuenta como golpe (`NEAR_HIT` en `ball.gd`).
+- Bola lenta (opción del menú, activada por defecto): golpes del rival, saques y máquina al 70 %.
+- Indicador de bote: aro en el suelo donde va a caer la bola (amarillo si viene a tu campo).
+- Lanzamiento del saque siempre recto hacia arriba y por delante de la cabeza; con ayuda, el saque
+  se corrige hacia el cuadro correcto.
+
 ## Herramientas
 - `tools/bake_players.gd`: hornea los tenistas y el juez desde el modelo CC0 de Quaternius (`assets_src/ubc`).
 - `tools/bake_tennis_sfx.gd`: genera todos los sonidos por síntesis.

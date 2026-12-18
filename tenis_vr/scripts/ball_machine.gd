@@ -103,8 +103,9 @@ func serve_practice() -> void:
 		return
 	_serving = true
 	_t = 6.0
-	player.prepare_serve()
-	player.place_at(Court.serve_spot(Court.PLAYER, randf() < 0.5), true)
+	var deuce := randf() < 0.5
+	player.prepare_serve(deuce)
+	player.place_at(Court.serve_spot(Court.PLAYER, deuce), true)
 
 
 func _physics_process(delta: float) -> void:
@@ -123,7 +124,7 @@ func _feed() -> void:
 	var from := global_position + Vector3(0, 1.05, 0.55)
 	var x := randf_range(-3.3, 3.3)
 	var z := randf_range(6.5, 10.5)
-	var speed := randf_range(13.0, 20.0)
+	var speed := randf_range(13.0, 20.0) * Tennis.speed_factor()
 	var spin := randf_range(-40.0, 140.0)
 	var sol := BallPhysics.solve_shot(from, Vector3(x, 0, z), speed, spin)
 	ball.launch(from, sol.v, sol.w)

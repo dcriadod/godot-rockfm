@@ -5,8 +5,8 @@ extends Node3D
 
 signal pressed(id: String)
 
-const BTN_SIZE := Vector3(1.5, 0.16, 0.06)
-const GAP := 0.2
+const BTN_SIZE := Vector3(1.5, 0.14, 0.06)
+const GAP := 0.17
 
 var _buttons: Array = []  # [{id, node, label, mesh}]
 var _title: Label3D

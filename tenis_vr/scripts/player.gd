@@ -11,7 +11,9 @@ signal pause_pressed
 signal serve_practice_requested
 
 const BALL_IN_HAND := Vector3(0, -0.01, -0.09)
-const TOSS_ASSIST_SPEED := 5.2  ## m/s hacia arriba si el lanzamiento se queda corto (con ayuda)
+const TOSS_ASSIST_SPEED := 5.0  ## m/s hacia arriba si el lanzamiento se queda corto (con ayuda)
+const TOSS_MIN_SPEED := 3.5
+const TOSS_MAX_SPEED := 7.0
 
 @onready var camera: XRCamera3D = $XRCamera3D
 @onready var left: XRController3D = $ManoIzquierda
@@ -129,22 +131,33 @@ func _on_button(button: String, c: XRController3D) -> void:
 # ===================================================================== saque
 
 ## Es tu saque: la bola aparece en la mano libre.
-func prepare_serve() -> void:
+func prepare_serve(deuce := true) -> void:
 	serving = true
 	if ball:
 		ball.hold(toss_hand, BALL_IN_HAND)
+		ball.serve_box = {"deuce": deuce}
 
 
 ## Suelta la bola con la velocidad de la mano. Con ayuda, el lanzamiento sube siempre lo justo.
 func toss() -> void:
 	if not serving or ball == null or ball.state != TennisBall.State.HELD or ball.holder != toss_hand:
 		return
-	var v := hand_velocity(toss_hand)
+	# el lanzamiento sale siempre recto hacia arriba, aunque la mano vaya hacia delante:
+	# solo cuenta la fuerza vertical, entre un lanzamiento corto y uno alto
+	var up := hand_velocity(toss_hand).y
+	var vy := clampf(up, TOSS_MIN_SPEED, TOSS_MAX_SPEED)
 	if Tennis.aim_assist:
-		v.y = maxf(v.y, TOSS_ASSIST_SPEED)
-		v.x *= 0.3
-		v.z = clampf(v.z * 0.3, -0.6, 0.2)
-	ball.launch(toss_hand.global_transform * BALL_IN_HAND, v)
+		vy = maxf(vy, TOSS_ASSIST_SPEED)
+	var from := toss_hand.global_transform * BALL_IN_HAND
+	# la bola sube por delante de la cabeza (unos 30 cm), donde la raqueta la alcanza
+	var head := camera.global_position
+	var fwd := -camera.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+	var over := head + fwd * 0.3
+	var t_up := vy / 9.81
+	var drift := Vector3(over.x - from.x, 0, over.z - from.z) / maxf(t_up * 2.0, 0.3)
+	ball.launch(from, Vector3(0, vy, 0) + drift.limit_length(0.5))
 	serving = false
 	if match_node:
 		match_node.on_toss()

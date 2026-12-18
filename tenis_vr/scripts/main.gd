@@ -67,11 +67,11 @@ func _main_menu() -> void:
 	machine.stop()
 	rival.visible = true
 	rival.go_to(Rival.HOME)
-	menu.position = Vector3(0, 1.35, 10.6)
+	menu.position = Vector3(0, 1.5, 10.6)
 	menu.rotation = Vector3.ZERO
 	menu.show_items("TENIS VR", [
 		["mode", ""], ["rival", ""], ["sets", ""], ["assist", ""], ["hand", ""],
-		["angle", ""], ["turn", ""], ["place", ""], ["play", "¡A JUGAR!"],
+		["speed", ""], ["hint", ""], ["angle", ""], ["turn", ""], ["place", ""], ["play", "¡A JUGAR!"],
 	])
 	_refresh_menu()
 	player.place_at(Vector3(0, 0, 12.4), false)
@@ -87,6 +87,8 @@ func _refresh_menu() -> void:
 	menu.set_text("sets", "Partido: %s" % ("a 1 set" if Tennis.sets_to_win == 1 else "al mejor de 3 sets"))
 	menu.set_text("assist", "Ayuda al apuntar: %s" % ("Sí" if Tennis.aim_assist else "No"))
 	menu.set_text("hand", "Mano: %s" % ("Zurdo" if Tennis.left_handed else "Diestro"))
+	menu.set_text("speed", "Velocidad de la bola: %s" % ("lenta" if Tennis.slow_ball else "normal"))
+	menu.set_text("hint", "Indicador de bote: %s" % ("Sí" if Tennis.landing_hint else "No"))
 	menu.set_text("angle", "Inclinación de la raqueta: %d°" % int(Tennis.racket_angle))
 	menu.set_text("turn", "Giro: %s" % ("suave" if Tennis.smooth_turn else "a saltos"))
 	menu.set_text("place", "Colocación automática: %s" % ("Sí" if Tennis.auto_position else "No"))
@@ -101,6 +103,10 @@ func _on_menu(id: String) -> void:
 			rival.setup(Tennis.rival(), ball, player)
 		"sets":
 			Tennis.sets_to_win = 2 if Tennis.sets_to_win == 1 else 1
+		"speed":
+			Tennis.slow_ball = not Tennis.slow_ball
+		"hint":
+			Tennis.landing_hint = not Tennis.landing_hint
 		"assist":
 			Tennis.aim_assist = not Tennis.aim_assist
 		"hand":
@@ -191,7 +197,7 @@ func _on_serve_ready(server: int, deuce: bool, second: bool) -> void:
 		player.place_at(spot_p)
 	if server == Court.PLAYER:
 		rival.go_to(Court.receive_spot(Court.RIVAL, deuce))
-		player.prepare_serve()
+		player.prepare_serve(deuce)
 		if second:
 			player.show_message("Segundo saque", 1.2)
 	else:
