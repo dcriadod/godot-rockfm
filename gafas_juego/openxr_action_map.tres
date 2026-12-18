@@ -1,4 +1,4 @@
-[gd_resource type="OpenXRActionMap" format=3 uid="uid://c0uawsei0mn6o"]
+[gd_resource type="OpenXRActionMap" format=3 uid="uid://dbm7oc56f8pdn"]
 
 [sub_resource type="OpenXRAction" id="OpenXRAction_6ivru"]
 resource_name = "trigger"

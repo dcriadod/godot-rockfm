@@ -1,9 +1,11 @@
 extends XROrigin3D
-## Jugador: vida, daño, HUD de muñeca, mangas del uniforme y récord.
+## Jugador gladiador: vida, daño, HUD de muñeca, brazales y récord.
 
 signal died
 
-const UNIFORM := Color(0.36, 0.38, 0.26)  # verde oliva
+const LEATHER := Color(0.42, 0.26, 0.14)
+const BRONZE := Color(0.8, 0.58, 0.28)
+const HURT_LAYER := 512
 
 @export var max_health := 100.0
 
@@ -12,9 +14,9 @@ var dead := false
 
 @onready var camera: XRCamera3D = $XRCamera3D
 @onready var flash: MeshInstance3D = $XRCamera3D/DamageFlash
-@onready var hud: Label3D = $LeftHand/Hud
-@onready var left: XRController3D = $LeftHand
-@onready var right: XRController3D = $RightHand
+@onready var hud: Label3D = $ManoIzquierda/Hud
+@onready var left: XRController3D = $ManoIzquierda
+@onready var right: XRController3D = $ManoDerecha
 
 var _message: Label3D
 var _flash_mat: StandardMaterial3D
@@ -37,19 +39,39 @@ func _ready() -> void:
 	add_child(_message)
 	_add_sleeve(left)
 	_add_sleeve(right)
+	_add_hurtbox()
 	_update_hud()
 
 
-## Manga del uniforme con puño, detrás del guante.
+## Zona del cuerpo del jugador que reciben los golpes enemigos (cabeza y torso).
+func _add_hurtbox() -> void:
+	var area := Area3D.new()
+	area.name = "Hurtbox"
+	area.collision_layer = HURT_LAYER
+	area.collision_mask = 0
+	area.monitoring = false
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.22
+	cap.height = 0.9
+	cs.shape = cap
+	cs.position = Vector3(0, -0.3, 0.05)
+	area.add_child(cs)
+	camera.add_child(area)
+
+
+## Brazal de cuero con anillas de bronce, detrás de la mano.
 func _add_sleeve(controller: XRController3D) -> void:
+	var X90 := Vector3(PI / 2, 0, 0)
 	var mi := MeshInstance3D.new()
 	mi.mesh = BodyBuilder.merge([
-		[BodyBuilder.cylinder(0.042, 0.06, 12), BodyBuilder.at(Vector3(0, 0, 0.0), Vector3(PI / 2, 0, 0)),
-				UNIFORM.darkened(0.25)],
-		[BodyBuilder.cylinder(0.046, 0.26, 12), BodyBuilder.at(Vector3(0, 0, 0.16), Vector3(PI / 2, 0, 0)),
-				UNIFORM],
+		[BodyBuilder.cylinder(0.044, 0.2, 12), BodyBuilder.at(Vector3(0, 0, 0.13), X90), LEATHER],
+		[BodyBuilder.cylinder(0.047, 0.025, 12), BodyBuilder.at(Vector3(0, 0, 0.05), X90), BRONZE],
+		[BodyBuilder.cylinder(0.047, 0.025, 12), BodyBuilder.at(Vector3(0, 0, 0.2), X90), BRONZE],
+		[BodyBuilder.cylinder(0.04, 0.1, 12), BodyBuilder.at(Vector3(0, 0, 0.28), X90), Color(0.85, 0.62, 0.47)],
 	])
-	var mat := Mats.fabric(Color.WHITE).duplicate() as StandardMaterial3D
+	var mat := StandardMaterial3D.new()
+	mat.roughness = 0.7
 	mat.vertex_color_use_as_albedo = true
 	mat.vertex_color_is_srgb = true
 	mi.material_override = mat

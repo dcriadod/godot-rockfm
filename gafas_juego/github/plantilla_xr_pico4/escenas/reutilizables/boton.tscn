@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://escenas/reutilizables/boton.gd" id="1_boton"]
+[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/interactables/interactable_area_button.tscn" id="2_area"]
+[ext_resource type="Texture2D" path="res://texturas/metal.png" id="3_tex"]
+
+[sub_resource type="StandardMaterial3D" id="PedestalMat"]
+albedo_color = Color(0.55, 0.57, 0.6, 1)
+albedo_texture = ExtResource("3_tex")
+metallic = 0.5
+roughness = 0.45
+texture_filter = 5
+
+[sub_resource type="CylinderMesh" id="PedestalMesh"]
+resource_local_to_scene = true
+material = SubResource("PedestalMat")
+top_radius = 0.1
+bottom_radius = 0.12
+height = 1.0
+
+[sub_resource type="BoxShape3D" id="PedestalShape"]
+resource_local_to_scene = true
+size = Vector3(0.2, 1, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="PulsadorMat"]
+resource_local_to_scene = true
+albedo_color = Color(0.85, 0.1, 0.1, 1)
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.85, 0.1, 0.1, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="CylinderMesh" id="PulsadorMesh"]
+resource_local_to_scene = true
+material = SubResource("PulsadorMat")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.04
+
+[sub_resource type="CylinderShape3D" id="AreaShape"]
+height = 0.05
+radius = 0.06
+
+[node name="Boton" type="Node3D"]
+script = ExtResource("1_boton")
+
+[node name="Pedestal" type="StaticBody3D" parent="."]
+
+[node name="Malla" type="MeshInstance3D" parent="Pedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("PedestalMesh")
+
+[node name="Colision" type="CollisionShape3D" parent="Pedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("PedestalShape")
+
+[node name="Pulsador" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 0)
+mesh = SubResource("PulsadorMesh")
+
+[node name="AreaBoton" parent="." instance=ExtResource("2_area")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, 0)
+button = NodePath("../Pulsador")
+
+[node name="Colision" type="CollisionShape3D" parent="AreaBoton"]
+shape = SubResource("AreaShape")
+
+[node name="Etiqueta" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, 0.101)
+pixel_size = 0.001
+font_size = 40
+outline_size = 6
+
+[connection signal="button_pressed" from="AreaBoton" to="." method="_on_area_boton_button_pressed"]
+[connection signal="button_released" from="AreaBoton" to="." method="_on_area_boton_button_released"]

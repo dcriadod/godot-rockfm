@@ -170,20 +170,24 @@ func gib(part_visual: MeshInstance3D, impulse: Vector3) -> void:
 		var old: RigidBody3D = _gibs.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()
+	var scale := part_visual.global_basis.get_scale()
 	var rb := RigidBody3D.new()
-	rb.collision_layer = 0
-	rb.collision_mask = 1
+	rb.collision_layer = 16
+	rb.collision_mask = 1 | 4
 	rb.mass = 2.0
 	root.add_child(rb)
-	rb.global_transform = part_visual.global_transform
-	part_visual.reparent(rb, true)
+	# Los cuerpos físicos no admiten escala: la escala se queda en la malla.
+	rb.global_transform = part_visual.global_transform.orthonormalized()
+	if part_visual.is_inside_tree():
+		part_visual.reparent(rb, true)
+	else:
+		rb.add_child(part_visual)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = aabb.size.max(Vector3.ONE * 0.08)
+	box.size = (aabb.size * scale).max(Vector3.ONE * 0.08)
 	cs.shape = box
-	part_visual.add_child(cs)
-	cs.position = aabb.get_center()
-	cs.reparent(rb, true)
+	cs.position = aabb.get_center() * scale
+	rb.add_child(cs)
 	# rastro de sangre
 	var trail := CPUParticles3D.new()
 	trail.amount = 12

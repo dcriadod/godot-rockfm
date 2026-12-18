@@ -1,0 +1,51 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/weapons/melee_weapon.gd" id="1"]
+[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/objects/grab_points/grab_point_snap.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/weapons/weapon_model.gd" id="3"]
+
+[sub_resource type="BoxShape3D" id="Hold"]
+size = Vector3(0.05, 0.11, 0.72)
+
+[sub_resource type="BoxShape3D" id="BladeShape"]
+size = Vector3(0.05, 0.09, 0.52)
+
+[sub_resource type="BoxShape3D" id="GuardShape"]
+size = Vector3(0.06, 0.12, 0.66)
+
+[node name="Sword" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 21
+mass = 1.2
+freeze_mode = 1
+script = ExtResource("1")
+damage_per_speed = 13.0
+can_sever = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.25)
+shape = SubResource("Hold")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("3")
+type = 2
+
+[node name="GrabPointSnap" parent="." instance=ExtResource("2")]
+
+[node name="Blade" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.34)
+collision_layer = 0
+collision_mask = 128
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Blade"]
+shape = SubResource("BladeShape")
+
+[node name="Guard" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)
+collision_layer = 256
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Guard"]
+shape = SubResource("GuardShape")

@@ -5,12 +5,14 @@ extends RefCounted
 
 
 ## pieces: Array de [PrimitiveMesh, Transform3D, Color]
-static func merge(pieces: Array) -> ArrayMesh:
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
+## base: geometría previa opcional {"v", "n", "c", "i"} (p. ej. la piel generada por SDF).
+static func merge(pieces: Array, base: Dictionary = {}) -> ArrayMesh:
+	var verts: PackedVector3Array = base.get("v", PackedVector3Array())
+	var normals: PackedVector3Array = base.get("n", PackedVector3Array())
+	var colors: PackedColorArray = base.get("c", PackedColorArray())
+	var indices: PackedInt32Array = base.get("i", PackedInt32Array())
 	var uvs := PackedVector2Array()
-	var colors := PackedColorArray()
-	var indices := PackedInt32Array()
+	uvs.resize(verts.size())
 	for p in pieces:
 		var mesh: PrimitiveMesh = p[0]
 		var xf: Transform3D = p[1]
@@ -20,7 +22,7 @@ static func merge(pieces: Array) -> ArrayMesh:
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var base := verts.size()
+		var start := verts.size()
 		var nb := xf.basis.inverse().transposed()
 		for i in v.size():
 			verts.append(xf * v[i])
@@ -28,7 +30,7 @@ static func merge(pieces: Array) -> ArrayMesh:
 			uvs.append(uv[i] if i < uv.size() else Vector2.ZERO)
 			colors.append(col)
 		for i in idx:
-			indices.append(base + i)
+			indices.append(start + i)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

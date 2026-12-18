@@ -1,13 +1,14 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/player/player_body.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/left_tac_glove_low.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/right_tac_glove_low.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/left_hand_low.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/right_hand_low.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/functions/function_pickup.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/functions/movement_direct.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/functions/movement_turn.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/effects/vignette.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://addons/godot-xr-tools/player/poke/poke.tscn" id="9"]
 
 [sub_resource type="QuadMesh" id="FlashQuad"]
 size = Vector2(2, 2)
@@ -37,17 +38,27 @@ visible = false
 material_override = SubResource("FlashMat")
 mesh = SubResource("FlashQuad")
 
-[node name="LeftHand" type="XRController3D" parent="."]
+[node name="ManoIzquierda" type="XRController3D" parent="."]
 tracker = &"left_hand"
 
-[node name="LeftHandModel" parent="LeftHand" instance=ExtResource("3")]
+[node name="LeftHand" parent="ManoIzquierda" instance=ExtResource("3")]
 
-[node name="FunctionPickup" parent="LeftHand" instance=ExtResource("5")]
+[node name="DedoIndice" type="BoneAttachment3D" parent="ManoIzquierda"]
+transform = Transform3D(0.5408296, 0.8408128, -0.023173608, -0.08262672, 0.08052427, 0.99332196, 0.83706397, -0.5353032, 0.11302349, 0.029901981, 0.040282845, -0.10009599)
+bone_name = "Index_Tip_L"
+bone_idx = 9
+use_external_skeleton = true
+external_skeleton = NodePath("../LeftHand/Hand_Nails_low_L/Armature/Skeleton3D")
 
-[node name="MovementDirect" parent="LeftHand" instance=ExtResource("6")]
+[node name="Poke" parent="ManoIzquierda/DedoIndice" instance=ExtResource("9")]
+radius = 0.01
+
+[node name="FunctionPickup" parent="ManoIzquierda" instance=ExtResource("5")]
+
+[node name="MovementDirect" parent="ManoIzquierda" instance=ExtResource("6")]
 max_speed = 2.2
 
-[node name="Hud" type="Label3D" parent="LeftHand"]
+[node name="Hud" type="Label3D" parent="ManoIzquierda"]
 transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 0.065, 0.12)
 pixel_size = 0.0005
 text = "VIDA"
@@ -56,14 +67,24 @@ outline_size = 10
 horizontal_alignment = 0
 modulate = Color(0.75, 1, 0.75, 1)
 
-[node name="RightHand" type="XRController3D" parent="."]
+[node name="ManoDerecha" type="XRController3D" parent="."]
 tracker = &"right_hand"
 
-[node name="RightHandModel" parent="RightHand" instance=ExtResource("4")]
+[node name="RightHand" parent="ManoDerecha" instance=ExtResource("4")]
 
-[node name="FunctionPickup" parent="RightHand" instance=ExtResource("5")]
+[node name="DedoIndice" type="BoneAttachment3D" parent="ManoDerecha"]
+transform = Transform3D(0.5408295, -0.8408129, 0.023173586, 0.08262676, 0.08052423, 0.99332196, -0.83706397, -0.53530306, 0.11302352, -0.029901981, 0.040282845, -0.10009596)
+bone_name = "Index_Tip_R"
+bone_idx = 9
+use_external_skeleton = true
+external_skeleton = NodePath("../RightHand/Hand_Nails_low_R/Armature/Skeleton3D")
 
-[node name="MovementTurn" parent="RightHand" instance=ExtResource("7")]
+[node name="Poke" parent="ManoDerecha/DedoIndice" instance=ExtResource("9")]
+radius = 0.01
+
+[node name="FunctionPickup" parent="ManoDerecha" instance=ExtResource("5")]
+
+[node name="MovementTurn" parent="ManoDerecha" instance=ExtResource("7")]
 turn_mode = 1
 step_turn_angle = 30.0
 step_turn_delay = 0.25

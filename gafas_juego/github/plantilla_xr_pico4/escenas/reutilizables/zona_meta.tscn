@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://escenas/reutilizables/zona_meta.gd" id="1_zona"]
+
+[sub_resource type="BoxShape3D" id="ZonaShape"]
+resource_local_to_scene = true
+size = Vector3(2, 2, 2)
+
+[sub_resource type="StandardMaterial3D" id="ZonaMat"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.2, 1, 0.3, 0.25)
+
+[sub_resource type="BoxMesh" id="ZonaMesh"]
+resource_local_to_scene = true
+material = SubResource("ZonaMat")
+size = Vector3(2, 2, 2)
+
+[node name="ZonaMeta" type="Area3D"]
+collision_layer = 0
+collision_mask = 524288
+monitorable = false
+script = ExtResource("1_zona")
+
+[node name="Colision" type="CollisionShape3D" parent="."]
+shape = SubResource("ZonaShape")
+
+[node name="Malla" type="MeshInstance3D" parent="."]
+mesh = SubResource("ZonaMesh")

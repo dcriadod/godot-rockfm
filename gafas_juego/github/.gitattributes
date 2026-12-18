@@ -1,0 +1,10 @@
+# Mismos finales de línea en Windows (12-SACTOS) y Linux (rationalis).
+# Godot escribe con LF: así no aparecen ficheros "modificados" solo por CRLF/LF al cambiar de equipo.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.glb binary
+*.ogg binary
+*.wav binary
+*.apk binary

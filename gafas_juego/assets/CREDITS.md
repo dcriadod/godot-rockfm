@@ -32,3 +32,15 @@ Los WAV se recortaron, se pasaron a mono a 44,1 kHz y se normalizaron con `tools
 - Godot OpenXR Vendors (MIT), en `addons/godotopenxrvendors`.
 
 Los modelos 3D (enemigos, armas y escenario) se generan por código en este proyecto.
+
+## Modelo de los gladiadores
+
+- Universal Base Characters (Superhero Male, Hair_Buzzed, Hair_Beard) de Quaternius, licencia CC0 1.0. https://quaternius.com/packs/universalbasecharacters.html
+  Fuente en assets_src/ubc (no se exporta). Se hornea con tools/bake_ubc.gd: pose, corte en 6 partes y equipo propio (casco, faldón, armas).
+
+
+## Estadio
+
+- Texturas PBR de Poly Haven (CC0): rustic_stone_wall (muro), seaworn_sandstone_brick (gradas, columnas, arcos), stadium_limestone_gravel_floor (arena), medieval_wood (portones), wood_planks_dirt (mesa). https://polyhaven.com
+- Cielo HDRI circus_maximus_1 de Poly Haven (CC0).
+- Público: impostores renderizados del modelo de Quaternius (CC0) con tools/bake_crowd.gd.

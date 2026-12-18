@@ -1,0 +1,183 @@
+[gd_scene format=3 uid="uid://dq0rgo1cfh1q6"]
+
+[ext_resource type="Script" uid="uid://dbxw4cjwpk6gj" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" uid="uid://clc5dre31iskm" path="res://addons/godot-xr-tools/xr/start_xr.tscn" id="2_startxr"]
+[ext_resource type="PackedScene" uid="uid://diyu06cw06syv" path="res://addons/godot-xr-tools/player/player_body.tscn" id="3_body"]
+[ext_resource type="PackedScene" uid="uid://b4kad2kuba1yn" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/left_hand_low.tscn" id="4_lhand"]
+[ext_resource type="PackedScene" uid="uid://l2n30mpbkdyw" path="res://addons/godot-xr-tools/hands/scenes/lowpoly/right_hand_low.tscn" id="5_rhand"]
+[ext_resource type="PackedScene" uid="uid://b4ysuy43poobf" path="res://addons/godot-xr-tools/functions/function_pickup.tscn" id="6_pickup"]
+[ext_resource type="PackedScene" uid="uid://bl2nuu3qhlb5k" path="res://addons/godot-xr-tools/functions/movement_direct.tscn" id="7_direct"]
+[ext_resource type="PackedScene" uid="uid://b6bk2pj8vbj28" path="res://addons/godot-xr-tools/functions/movement_turn.tscn" id="8_turn"]
+[ext_resource type="PackedScene" uid="uid://fiul51tsyoop" path="res://addons/godot-xr-tools/functions/function_teleport.tscn" id="9_teleport"]
+[ext_resource type="PackedScene" path="res://escenas/reutilizables/cartel.tscn" id="11_cartel"]
+[ext_resource type="PackedScene" path="res://escenas/reutilizables/zona_meta.tscn" id="15_zona"]
+[ext_resource type="PackedScene" uid="uid://bjcxf427un2wp" path="res://addons/godot-xr-tools/player/poke/poke.tscn" id="16_poke"]
+[ext_resource type="Texture2D" uid="uid://bpsibnn402q8h" path="res://texturas/suelo_baldosas.png" id="17_tex_suelo"]
+[ext_resource type="Script" path="res://escenas/puzzles/cadena_puzzles.gd" id="22_cadena"]
+[ext_resource type="PackedScene" path="res://escenas/puzzles/puzzle_cajas.tscn" id="23_puzzle_cajas"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.28, 0.47, 0.78, 1)
+sky_horizon_color = Color(0.72, 0.8, 0.88, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.22, 0.24, 0.2, 1)
+ground_horizon_color = Color(0.72, 0.8, 0.88, 1)
+sun_angle_max = 20.0
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_white = 6.0
+fog_enabled = true
+fog_light_color = Color(0.72, 0.8, 0.88, 1)
+fog_density = 0.004
+fog_sky_affect = 0.0
+
+[sub_resource type="StandardMaterial3D" id="SueloMat"]
+albedo_color = Color(0.36, 0.55, 0.36, 1)
+albedo_texture = ExtResource("17_tex_suelo")
+roughness = 0.85
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="BoxMesh" id="SueloMesh"]
+material = SubResource("SueloMat")
+size = Vector3(8, 0.2, 5)
+
+[sub_resource type="BoxShape3D" id="SueloShape"]
+size = Vector3(8, 0.2, 5)
+
+[sub_resource type="BoxMesh" id="SueloFinalMesh"]
+material = SubResource("SueloMat")
+size = Vector3(4, 0.2, 4)
+
+[sub_resource type="BoxShape3D" id="SueloFinalShape"]
+size = Vector3(4, 0.2, 4)
+
+[node name="Main" type="Node3D" unique_id=1954441847]
+script = ExtResource("1_main")
+
+[node name="StartXR" parent="." unique_id=1585136742 instance=ExtResource("2_startxr")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=408552206]
+environment = SubResource("Env")
+
+[node name="Sol" type="DirectionalLight3D" parent="." unique_id=1812078911]
+transform = Transform3D(0.866025, -0.40558, 0.29237, 0, 0.584729, 0.811229, -0.5, -0.702486, 0.5064, 0, 5, 0)
+light_color = Color(1, 0.96, 0.9, 1)
+light_energy = 1.3
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.0
+shadow_blur = 0.6
+directional_shadow_mode = 0
+directional_shadow_max_distance = 14.0
+
+[node name="XROrigin3D" type="XROrigin3D" parent="." unique_id=1236993172]
+
+[node name="XRCamera3D" type="XRCamera3D" parent="XROrigin3D" unique_id=852298887]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+
+[node name="ManoIzquierda" type="XRController3D" parent="XROrigin3D" unique_id=1695554500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.2, -0.3)
+tracker = &"left_hand"
+
+[node name="LeftHand" parent="XROrigin3D/ManoIzquierda" unique_id=1995768490 instance=ExtResource("4_lhand")]
+
+[node name="DedoIndice" type="BoneAttachment3D" parent="XROrigin3D/ManoIzquierda" unique_id=1682969149]
+transform = Transform3D(0.5408296, 0.8408128, -0.023173608, -0.08262672, 0.08052427, 0.99332196, 0.83706397, -0.5353032, 0.11302349, 0.029901981, 0.040282845, -0.10009599)
+bone_name = "Index_Tip_L"
+bone_idx = 9
+use_external_skeleton = true
+external_skeleton = NodePath("../LeftHand/Hand_Nails_low_L/Armature/Skeleton3D")
+
+[node name="Poke" parent="XROrigin3D/ManoIzquierda/DedoIndice" unique_id=574160666 instance=ExtResource("16_poke")]
+radius = 0.01
+
+[node name="FunctionPickup" parent="XROrigin3D/ManoIzquierda" unique_id=2130479315 instance=ExtResource("6_pickup")]
+
+[node name="MovementDirect" parent="XROrigin3D/ManoIzquierda" unique_id=219446857 instance=ExtResource("7_direct")]
+strafe = true
+
+[node name="ManoDerecha" type="XRController3D" parent="XROrigin3D" unique_id=1376033559]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.2, -0.3)
+tracker = &"right_hand"
+
+[node name="RightHand" parent="XROrigin3D/ManoDerecha" unique_id=1867722364 instance=ExtResource("5_rhand")]
+
+[node name="DedoIndice" type="BoneAttachment3D" parent="XROrigin3D/ManoDerecha" unique_id=1872073167]
+transform = Transform3D(0.5408295, -0.8408129, 0.023173586, 0.08262676, 0.08052423, 0.99332196, -0.83706397, -0.53530306, 0.11302352, -0.029901981, 0.040282845, -0.10009596)
+bone_name = "Index_Tip_R"
+bone_idx = 9
+use_external_skeleton = true
+external_skeleton = NodePath("../RightHand/Hand_Nails_low_R/Armature/Skeleton3D")
+
+[node name="Poke" parent="XROrigin3D/ManoDerecha/DedoIndice" unique_id=820484654 instance=ExtResource("16_poke")]
+radius = 0.01
+
+[node name="FunctionPickup" parent="XROrigin3D/ManoDerecha" unique_id=1955341816 instance=ExtResource("6_pickup")]
+
+[node name="MovementTurn" parent="XROrigin3D/ManoDerecha" unique_id=2044918186 instance=ExtResource("8_turn")]
+
+[node name="FunctionTeleport" parent="XROrigin3D/ManoDerecha" unique_id=960825414 instance=ExtResource("9_teleport")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
+
+[node name="PlayerBody" parent="XROrigin3D" unique_id=392493431 instance=ExtResource("3_body")]
+
+[node name="Mundo" type="Node3D" parent="." unique_id=465167133]
+
+[node name="Suelo" type="StaticBody3D" parent="Mundo" unique_id=1912186434]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0.5)
+
+[node name="Malla" type="MeshInstance3D" parent="Mundo/Suelo" unique_id=580943343]
+mesh = SubResource("SueloMesh")
+
+[node name="Colision" type="CollisionShape3D" parent="Mundo/Suelo" unique_id=107505222]
+shape = SubResource("SueloShape")
+
+[node name="Cadena" type="Node3D" parent="Mundo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+script = ExtResource("22_cadena")
+
+[node name="Sala1" parent="Mundo/Cadena" instance=ExtResource("23_puzzle_cajas")]
+titulo = "SALA 1"
+
+[node name="Sala2" parent="Mundo/Cadena" instance=ExtResource("23_puzzle_cajas")]
+titulo = "SALA 2"
+
+[node name="Sala3" parent="Mundo/Cadena" instance=ExtResource("23_puzzle_cajas")]
+titulo = "SALA 3"
+
+[node name="Final" type="Node3D" parent="Mundo/Cadena"]
+
+[node name="Suelo" type="StaticBody3D" parent="Mundo/Cadena/Final"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -2)
+
+[node name="Malla" type="MeshInstance3D" parent="Mundo/Cadena/Final/Suelo"]
+mesh = SubResource("SueloFinalMesh")
+
+[node name="Colision" type="CollisionShape3D" parent="Mundo/Cadena/Final/Suelo"]
+shape = SubResource("SueloFinalShape")
+
+[node name="ZonaSalida" parent="Mundo/Cadena/Final" instance=ExtResource("15_zona")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.5)
+
+[node name="CartelSalida" parent="Mundo/Cadena/Final" instance=ExtResource("11_cartel")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, -3.2)
+texto = "SALIDA"
+tamano_letra = 100
+color_fondo = Color(0.1, 0.45, 0.15, 1)
+con_poste = true
+altura_poste = 1.7
+
+[connection signal="xr_started" from="StartXR" to="." method="_on_start_xr_xr_started"]
+[connection signal="jugador_entro" from="Mundo/Cadena/Final/ZonaSalida" to="." method="_on_zona_salida_jugador_entro"]

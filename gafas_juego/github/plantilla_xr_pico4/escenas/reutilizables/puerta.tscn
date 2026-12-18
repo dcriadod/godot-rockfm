@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://escenas/reutilizables/puerta.gd" id="1_puerta"]
+[ext_resource type="Texture2D" path="res://texturas/madera.png" id="2_tex"]
+
+[sub_resource type="StandardMaterial3D" id="PuertaMat"]
+resource_local_to_scene = true
+albedo_color = Color(0.45, 0.3, 0.18, 1)
+albedo_texture = ExtResource("2_tex")
+roughness = 0.6
+uv1_scale = Vector3(1, 1, 1)
+uv1_triplanar = true
+texture_filter = 5
+
+[sub_resource type="BoxMesh" id="PuertaMesh"]
+resource_local_to_scene = true
+material = SubResource("PuertaMat")
+size = Vector3(1, 2.1, 0.06)
+
+[sub_resource type="BoxShape3D" id="PuertaShape"]
+resource_local_to_scene = true
+size = Vector3(1, 2.1, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="PomoMat"]
+albedo_color = Color(0.85, 0.7, 0.2, 1)
+metallic = 1.0
+roughness = 0.3
+
+[sub_resource type="SphereMesh" id="PomoMesh"]
+material = SubResource("PomoMat")
+radius = 0.035
+height = 0.07
+
+[node name="Puerta" type="Node3D"]
+script = ExtResource("1_puerta")
+
+[node name="Hoja" type="AnimatableBody3D" parent="."]
+
+[node name="Malla" type="MeshInstance3D" parent="Hoja"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.05, 0)
+mesh = SubResource("PuertaMesh")
+
+[node name="Colision" type="CollisionShape3D" parent="Hoja"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.05, 0)
+shape = SubResource("PuertaShape")
+
+[node name="Pomo" type="MeshInstance3D" parent="Hoja"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1.008, 0.06)
+mesh = SubResource("PomoMesh")

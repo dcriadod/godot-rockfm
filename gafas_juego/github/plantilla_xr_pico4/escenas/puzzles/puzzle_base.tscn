@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://escenas/puzzles/puzzle_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://escenas/puzzles/sala.gd" id="2_sala"]
+[ext_resource type="PackedScene" path="res://escenas/reutilizables/puerta.tscn" id="3_puerta"]
+[ext_resource type="PackedScene" path="res://escenas/reutilizables/zona_meta.tscn" id="4_zona"]
+
+[node name="PuzzleBase" type="Node3D"]
+script = ExtResource("1_base")
+
+[node name="Sala" type="Node3D" parent="."]
+script = ExtResource("2_sala")
+
+[node name="Entrada" type="Marker3D" parent="Sala"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.2)
+gizmo_extents = 0.5
+
+[node name="Salida" type="Marker3D" parent="Sala"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.2)
+gizmo_extents = 0.5
+
+[node name="PuertaEntrada" parent="Sala" instance=ExtResource("3_puerta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, 3.1)
+ancho = 1.2
+color = Color(0.3, 0.42, 0.55, 1)
+empieza_abierta = true
+
+[node name="PuertaSalida" parent="Sala" instance=ExtResource("3_puerta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, -3.1)
+ancho = 1.2
+angulo_apertura = -100.0
+
+[node name="ZonaEntrada" parent="Sala" instance=ExtResource("4_zona")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0.5)
+tamano = Vector3(5.6, 2, 1)

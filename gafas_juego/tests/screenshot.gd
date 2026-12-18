@@ -1,11 +1,12 @@
 extends Node
-## Captura de pantalla para revisar el aspecto sin visor.
-## godot --path . res://tests/screenshot.tscn -- <ruta_salida_sin_extension>
+## Capturas para revisar el aspecto sin visor.
+## godot --xr-mode off --path . res://tests/screenshot.tscn -- <ruta_salida_sin_extension>
 
 var main: Node
 var frame := 0
 var cam: Camera3D
 var out := OS.get_environment("TEMP") + "/shot"
+var enemies: Array[Enemy] = []
 
 
 func _ready() -> void:
@@ -14,49 +15,60 @@ func _ready() -> void:
 		out = args[0]
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
-	# El viñeteado es para la cámara del visor; se oculta en la cámara de captura.
-	main.get_node("Player/XRCamera3D/Vignette").visible = false
+	main.get_node("Player/XRCamera3D/Vignette").free()
+	main.get_node("WaveManager").set_script(null)
 	cam = Camera3D.new()
 	cam.fov = 80
 	add_child(cam)
 	cam.current = true
 	var scene: PackedScene = load("res://scenes/enemy/enemy.tscn")
-	var spots := [[Vector3(-1.2, 0.1, -5), 0], [Vector3(1.0, 0.1, -4.2), 1], [Vector3(2.6, 0.1, -7), 0],
-			[Vector3(-3, 0.1, -8), 1]]
-	for s in spots:
+	for s in [[Vector3(-1.0, 0.1, -3.6), 0], [Vector3(1.2, 0.1, -4.0), 1], [Vector3(2.8, 0.1, -6.5), 0],
+			[Vector3(-2.8, 0.1, -6.0), 0]]:
 		var e: Enemy = scene.instantiate()
 		e.kind = s[1]
 		main.add_child(e)
 		e.global_position = s[0]
+		e.rotation.y = PI + randf_range(-0.3, 0.3)  # mirando al jugador (+Z)
 		e.set_physics_process(false)
+		enemies.append(e)
 
 
 func _process(_delta: float) -> void:
 	frame += 1
 	if frame == 3:
-		# un poco de gore para la foto
-		var enemies := get_tree().get_nodes_in_group("enemies")
-		var e2: Enemy = enemies[2]
-		e2.parts["arm_l"].hitbox.hit(100.0, e2.global_position + Vector3.UP * 1.3, Vector3.BACK)
-		var e0: Enemy = enemies[0]
-		e0.parts["torso"].hitbox.hit(30.0, e0.global_position + Vector3.UP * 1.2, Vector3.BACK)
-	if frame == 20:
-		cam.global_position = Vector3(0.2, 1.65, 0.4)
-		cam.look_at(Vector3(0, 1.0, -5))
-		var gun: Node3D = main.get_node("Gun")
-		gun.freeze = true
-	if frame == 40:
+		var sword: MeleeWeapon = main.get_node("Sword")
+		var mace: MeleeWeapon = main.get_node("Mace")
+		_hit(sword, enemies[2], "arm_l", 7.0)
+		_hit(mace, enemies[3], "head", 7.0)  # muere y cae como ragdoll
+		_hit(sword, enemies[0], "torso", 3.0)
+		enemies[1]._set_state("windup")
+		enemies[1]._state_t = 0.3
+		enemies[1]._animate(0.016, 0.0)
+	if frame == 50:
+		cam.global_position = Vector3(0.2, 1.65, 0.3)
+		cam.look_at(Vector3(0, 1.1, -5))
+	if frame == 60:
 		_save(out + "_1.png")
-		# primer plano de la mesa de armas
-		cam.global_position = Vector3(0.1, 1.35, -0.9)
-		cam.look_at(Vector3(0.1, 0.95, -1.5))
-	if frame == 55:
+		cam.global_position = Vector3(0.0, 1.4, -0.2)
+		cam.look_at(Vector3(0.0, 0.9, -1.1))
+	if frame == 72:
 		_save(out + "_2.png")
-		cam.global_position = Vector3(0, 1.7, 6)
-		cam.look_at(Vector3(-6, 0.5, -6))
-	if frame == 70:
+		cam.global_position = Vector3(0, 1.7, 8)
+		cam.look_at(Vector3(0, 3.5, -12))
+	if frame == 84:
 		_save(out + "_3.png")
+		# primer plano de los dos gladiadores de delante
+		cam.global_position = Vector3(0.1, 1.55, -1.6)
+		cam.look_at(Vector3(0.1, 1.2, -3.8))
+	if frame == 96:
+		_save(out + "_4.png")
 		get_tree().quit()
+
+
+func _hit(w: MeleeWeapon, e: Enemy, part: String, speed: float) -> void:
+	w._vel = Vector3(0.5, 0, -speed)
+	w._cooldowns.clear()
+	w._on_area(e.parts[part].hitbox)
 
 
 func _save(path: String) -> void:

@@ -5,12 +5,13 @@ extends Node
 const AUDIO := "res://assets/audio/"
 const MAX_VOICES := 24
 const NAMES := ["shot", "enemy_shot", "hit", "gore", "stab", "hurt", "death",
-		"click", "reload", "wave", "ricochet"]
+		"click", "reload", "wave", "ricochet", "clang", "thud"]
 
 ## Volumen base por sonido, en dB.
 const VOLUME := {
 	"shot": 0.0, "enemy_shot": -4.0, "hit": -2.0, "gore": 2.0, "stab": 0.0,
 	"hurt": -3.0, "death": -2.0, "click": -6.0, "reload": -4.0, "wave": -2.0, "ricochet": -10.0,
+	"clang": 2.0, "thud": 0.0,
 }
 
 var _streams := {}  # nombre -> Array[AudioStream]

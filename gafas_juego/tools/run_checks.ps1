@@ -41,7 +41,7 @@ if (-not $SkipShots) {
 
 if (-not $SkipExport) {
   Remove-Item "$p\build\gafas_juego.apk" -ErrorAction SilentlyContinue
-  Run-Step 'export' @('--headless', '--path', "`"$p`"", '--export-debug', 'Pico', 'build/gafas_juego.apk') 900 | Out-Null
+  Run-Step 'export' @('--headless', '--path', "`"$p`"", '--export-debug', '"Pico 4"', 'build/gafas_juego.apk') 900 | Out-Null
   $apk = Get-Item "$p\build\gafas_juego.apk" -ErrorAction SilentlyContinue
   if ($apk) { "  APK: $([math]::Round($apk.Length / 1MB, 1)) MB" | Add-Content $log } else { "  APK: NO GENERADO" | Add-Content $log }
 }

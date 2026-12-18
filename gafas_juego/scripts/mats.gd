@@ -29,6 +29,11 @@ func textured(id: String, tint := Color.WHITE, scale := 1.0, roughness := 0.9,
 		m.normal_enabled = true
 		m.normal_texture = n
 	m.roughness = roughness
+	var r := _tex(id + "_rough")
+	if r:
+		# rugosidad PBR (Poly Haven): el valor de "roughness" escala la textura
+		m.roughness_texture = r
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	m.metallic = metallic
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = world
@@ -56,6 +61,19 @@ func plain(color: Color, roughness := 0.8, metallic := 0.0, emission := 0.0) -> 
 
 # --- atajos -------------------------------------------------------------------
 
+func stone() -> StandardMaterial3D:
+	return textured("wallstone", Color(1.0, 0.95, 0.9), 0.4, 1.0)
+
+## Sillares de arenisca: gradas, arcos e impostas.
+func sandstone() -> StandardMaterial3D:
+	return textured("sandstone", Color(1.0, 0.94, 0.86), 0.5, 1.0)
+
+func dirt() -> StandardMaterial3D:
+	return textured("arenafloor", Color(0.82, 0.64, 0.48), 0.3, 1.0)
+
+func door_wood() -> StandardMaterial3D:
+	return textured("doorwood", Color.WHITE, 0.6, 1.0, 0.0, false)
+
 func sand() -> StandardMaterial3D:
 	return textured("ground054", Color(1.0, 0.92, 0.8), 0.25)
 
@@ -69,7 +87,7 @@ func concrete() -> StandardMaterial3D:
 	return textured("concrete034", Color(0.85, 0.83, 0.8), 0.6)
 
 func wood() -> StandardMaterial3D:
-	return textured("wood049", Color(0.85, 0.7, 0.55), 1.2)
+	return textured("tablewood", Color(0.95, 0.85, 0.75), 0.9, 1.0)
 
 func metal(tint := Color(0.35, 0.36, 0.37)) -> StandardMaterial3D:
 	return textured("metal032", tint, 2.0, 0.45, 0.7)
