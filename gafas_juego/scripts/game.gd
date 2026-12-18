@@ -16,6 +16,39 @@ var best_score := 0
 var best_wave := 0
 var best_kills := 0
 
+## Reacciones del público: "cheer", "big" (decapitación, aplastamiento), "combo", "boo", "gasp", "gift".
+signal crowd_event(kind: String, amount: int)
+const COMBO_WINDOW := 4.0
+var combo := 0
+var last_action := 0.0  ## momento (s) del último golpe con daño o baja, para los abucheos
+var _last_kill := -100.0
+
+
+static func now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func crowd(kind: String, amount := 1) -> void:
+	crowd_event.emit(kind, amount)
+
+
+## Llamado por cada baja: cuenta combos (bajas seguidas en pocos segundos).
+func on_kill() -> void:
+	kills += 1
+	var t := now()
+	combo = combo + 1 if t - _last_kill < COMBO_WINDOW else 1
+	_last_kill = t
+	last_action = t
+	if combo >= 2:
+		add_score(50 * combo)
+		crowd("combo", combo)
+	else:
+		crowd("cheer")
+
+
+func on_action() -> void:
+	last_action = now()
+
 
 func _ready() -> void:
 	load_record()
@@ -25,6 +58,9 @@ func reset() -> void:
 	score = 0
 	wave = 0
 	kills = 0
+	combo = 0
+	last_action = now()
+	_last_kill = -100.0
 	game_over = false
 	score_changed.emit(score)
 	wave_changed.emit(wave)

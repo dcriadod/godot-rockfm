@@ -115,11 +115,104 @@ func _process(_delta: float) -> void:
 		for s in ["hit", "gore", "stab", "hurt", "death", "clang", "thud"]:
 			_check(Sfx.has(s), "sonido cargado: " + s)
 		_check(main.get_node("Arena") is Arena, "coliseo generado")
+		_new_features(scene)
 	elif frame == 150:
 		_check(Gore._splats.size() > 0, "hay manchas de sangre (%d)" % Gore._splats.size())
 		var torso: RigidBody3D = a.parts["torso"].body
 		_check(is_instance_valid(torso) and torso.global_position.y > -1.0, "el ragdoll no atraviesa el suelo")
+		_check(not is_instance_valid(_thrown) or not _thrown.alive or _thrown.hp < _thrown_hp,
+			"lanzado contra el muro de pinchos recibe daño")
+		_check(_arrow_done, "la flecha se clava al llegar al muro")
+		_check(_crowd_events.size() > 0, "el público reacciona (%s)" % ", ".join(_crowd_events.keys()))
 		get_tree().quit()
+
+
+var _thrown: Enemy
+var _thrown_hp := 0.0
+var _arrow: Projectile
+var _arrow_done := false
+var _crowd_events := {}
+
+
+func _physics_process(_delta: float) -> void:
+	if is_instance_valid(_arrow) and _arrow._stuck:
+		_arrow_done = true
+
+
+func _new_features(scene: PackedScene) -> void:
+	Game.crowd_event.connect(func(k: String, _n: int) -> void: _crowd_events[k] = true)
+	var arena: Arena = main.get_node("Arena")
+	# nuevos tipos
+	var archer := _spawn(scene, Enemy.Kind.ARCHER, Vector3(-5, 0.1, 3))
+	var ret := _spawn(scene, Enemy.Kind.RETIARIUS, Vector3(5, 0.1, 3))
+	var boss := _spawn(scene, Enemy.Kind.BOSS, Vector3(0, 0.1, 6))
+	_check(archer.parts.size() == 6 and ret.parts.size() == 6, "arquero y reciario completos")
+	_check(boss._size > 1.5 and boss.max_hp > 500.0, "el jefe es enorme (%.1f, %d PV)" % [boss._size, boss.max_hp])
+	_check(not boss.grab_by(main.get_node("Player/ManoDerecha/Fist")), "al jefe no se le puede agarrar")
+
+	# arrancar un brazo de un tirón
+	var fist: Fist = main.get_node("Player/ManoDerecha/Fist")
+	_check(ret.grab_by(fist, "arm_l"), "agarrar al reciario por el brazo")
+	fist.held = ret
+	var gib := fist.tear()
+	_check(ret.parts["arm_l"].severed and gib is XRToolsPickable, "un tirón arranca el brazo")
+	_check(ret.alive and ret._state == "stagger", "sin brazo sigue vivo y aturdido")
+	_check(archer.tear_part("head", Vector3.UP) != null and not archer.alive, "arrancar la cabeza mata")
+
+	# bloqueo de frente
+	var blocker := _spawn(scene, Enemy.Kind.RECRUIT, Vector3(2, 0.1, 6))
+	blocker._set_state("block")
+	var bhp := blocker.hp
+	blocker.take_hit(blocker.parts["torso"].hitbox, 40.0, blocker.global_position + Vector3.UP, blocker.global_basis.z, 2.0)
+	_check(blocker.hp == bhp, "el enemigo bloquea golpes de frente")
+	blocker.take_hit(blocker.parts["leg_l"].hitbox, 20.0, blocker.global_position, blocker.global_basis.z, 2.0)
+	_check(blocker.hp < bhp, "el bloqueo no cubre las piernas")
+
+	# trampa de pinchos
+	var traps := arena.get_children().filter(func(n: Node) -> bool: return n is SpikeTrap)
+	_check(traps.size() == 4, "hay 4 trampas de pinchos")
+	var trap: SpikeTrap = traps[0]
+	var victim := _spawn(scene, Enemy.Kind.RECRUIT, trap.global_position + Vector3(0, 0.05, 0))
+	var vhp := victim.hp
+	trap._go("up")
+	trap._hit.clear()
+	trap._hurt_things()
+	_check(victim.hp < vhp, "los pinchos hieren al que está encima")
+
+	# muro de pinchos: lanzar a un gladiador contra él
+	_check(Arena.spike_wall_points.size() == 2, "hay 2 muros con pinchos")
+	var wall_p: Vector3 = Arena.spike_wall_points[0]
+	var inward := -Vector3(wall_p.x, 0, wall_p.z).normalized()
+	_thrown = _spawn(scene, Enemy.Kind.RECRUIT, Vector3(wall_p.x, 0.05, wall_p.z) + inward * 1.6)
+	_thrown_hp = _thrown.hp
+	_thrown._knock = -inward * 9.0
+	_thrown._thrown_t = 1.5
+	_thrown._set_state("stagger")
+	_thrown.set_physics_process(true)
+	_check(Arena.near_spike_wall(wall_p), "se detecta el muro de pinchos")
+
+	# flecha contra el muro
+	var from := Vector3(0, 1.5, 0)
+	_arrow = Projectile.launch(Projectile.Type.ARROW, from, Vector3(0, 1.5, 12.9), 22.0)
+	_check(_arrow != null and _arrow.velocity.length() > 10.0, "el arquero puede disparar flechas")
+	var net := Projectile.launch(Projectile.Type.NET, from, Vector3(3, 1, 3), 10.0)
+	_check(net != null, "el reciario puede lanzar la red")
+
+	# armas nuevas y regalos del público
+	var spear: MeleeWeapon = main.get_node("Spear")
+	var hammer: MeleeWeapon = main.get_node("Hammer")
+	var shield: MeleeWeapon = main.get_node("Shield")
+	_check(spear.two_handed and spear.second_hand_grab == XRToolsPickable.SecondHandGrab.SECOND, "la lanza se coge a dos manos")
+	_check(hammer.two_handed and hammer.blunt, "martillo a dos manos contundente")
+	_check(shield.guard.collision_layer == 256 and shield.blunt and not shield.can_sever, "el escudo bloquea y empuja")
+	var gift := arena.throw_gift() as MeleeWeapon
+	_check(gift != null and gift.is_gift and gift.linear_velocity.length() > 3.0, "el público lanza un arma")
+
+	# emperador y movimiento tipo GORN
+	_check(arena._emperor_arm != null and arena._verdict != null, "palco del emperador")
+	arena.emperor_judge(true, "test")
+	_check(main.get_node_or_null("Player/MovementGorn") is MovementGorn, "movimiento de tirar con A/X")
+	Game.crowd("boo")
 
 
 func _spawn(scene: PackedScene, kind: Enemy.Kind, pos: Vector3) -> Enemy:

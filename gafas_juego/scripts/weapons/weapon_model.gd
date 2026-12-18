@@ -2,7 +2,7 @@ extends Node3D
 ## Construye el modelo del arma al iniciar. Piezas agrupadas por material
 ## (una malla por material) para ahorrar llamadas de dibujo.
 
-enum Type { RIFLE, KNIFE, SWORD, MACE, AXE, SPEAR }
+enum Type { RIFLE, KNIFE, SWORD, MACE, AXE, SPEAR, SHIELD, HAMMER }
 
 @export var type: Type = Type.RIFLE
 
@@ -16,6 +16,8 @@ func _ready() -> void:
 		Type.MACE: groups = _mace()
 		Type.AXE: groups = _axe()
 		Type.SPEAR: groups = _spear()
+		Type.SHIELD: groups = _shield()
+		Type.HAMMER: groups = _hammer()
 	for g in groups:
 		var mi := MeshInstance3D.new()
 		mi.mesh = BodyBuilder.merge(g[1])
@@ -170,6 +172,58 @@ func _spear() -> Array:
 		]],
 		[_handle_wood(), [
 			[B.cylinder(0.017, 1.55, 10), B.at(Vector3(0, 0, -0.29), X90), W],
+		]],
+	]
+
+
+## Escudo redondo de madera con borde y umbo de bronce. Asa en el origen, cara hacia -Z.
+func _shield() -> Array:
+	var B := BodyBuilder
+	var W := Color.WHITE
+	var X90 := Vector3(PI / 2, 0, 0)
+	var bronze := [
+		[B.sphere(0.07, 14, true), B.at(Vector3(0, 0, -0.065), Vector3(-PI / 2, 0, 0)), W],  # umbo
+	]
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.3
+	rim.outer_radius = 0.33
+	rim.rings = 32
+	rim.ring_segments = 6
+	bronze.append([rim, B.at(Vector3(0, 0, -0.05), X90), W])
+	for i in 8:
+		var a := TAU * i / 8.0
+		bronze.append([B.sphere(0.012, 6), B.at(Vector3(cos(a) * 0.25, sin(a) * 0.25, -0.068)), W])  # clavos
+	return [
+		[Mats.textured("wood049", Color(0.6, 0.22, 0.14), 4.0, 0.8, 0.0, false), [
+			[B.cylinder(0.31, 0.03, 32), B.at(Vector3(0, 0, -0.05), X90), W],
+		]],
+		[_bronze(), bronze],
+		[Mats.plain(Color(0.3, 0.18, 0.1), 0.9), [
+			[B.box(Vector3(0.14, 0.03, 0.03)), B.at(Vector3(0, 0, 0.0)), W],  # asa
+			[B.box(Vector3(0.025, 0.03, 0.04)), B.at(Vector3(-0.07, 0, -0.02)), W],
+			[B.box(Vector3(0.025, 0.03, 0.04)), B.at(Vector3(0.07, 0, -0.02)), W],
+		]],
+	]
+
+
+## Martillo de guerra a dos manos: mango largo y cabeza de hierro.
+func _hammer() -> Array:
+	var B := BodyBuilder
+	var W := Color.WHITE
+	var X90 := Vector3(PI / 2, 0, 0)
+	return [
+		[Mats.textured("metal032", Color(0.35, 0.35, 0.37), 10.0, 0.45, 0.85, false), [
+			[B.box(Vector3(0.13, 0.26, 0.14)), B.at(Vector3(0, 0, -0.86)), W],
+			[B.box(Vector3(0.15, 0.04, 0.16)), B.at(Vector3(0, 0.13, -0.86)), W],
+			[B.box(Vector3(0.15, 0.04, 0.16)), B.at(Vector3(0, -0.13, -0.86)), W],
+			[B.cylinder(0.03, 0.06, 10), B.at(Vector3(0, 0, -0.74), X90), W],
+		]],
+		[_handle_wood(), [
+			[B.cylinder(0.022, 1.05, 10), B.at(Vector3(0, 0, -0.32), X90), W],
+		]],
+		[Mats.plain(Color(0.25, 0.15, 0.08), 0.95), [
+			[B.cylinder(0.026, 0.16, 10), B.at(Vector3(0, 0, 0.1), X90), W],
+			[B.cylinder(0.026, 0.12, 10), B.at(Vector3(0, 0, -0.38), X90), W],  # segunda empuñadura
 		]],
 	]
 

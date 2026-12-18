@@ -116,8 +116,9 @@ func blood_burst(pos: Vector3, dir: Vector3, amount := 14, speed := 3.5) -> void
 ## Mancha de sangre sobre una superficie.
 func splat(pos: Vector3, normal: Vector3, size := 0.5) -> void:
 	var root := _root()
-	if root == null:
-		return
+	if root == null or normal.is_zero_approx():
+		return  # el rayo empezó dentro del objeto: no hay normal
+	normal = normal.normalized()
 	var mi: MeshInstance3D
 	if _splats.size() >= MAX_SPLATS:
 		mi = _splats.pop_front()
@@ -161,10 +162,10 @@ func wall_splat(pos: Vector3, dir: Vector3, size := 0.5) -> void:
 
 
 ## Convierte un trozo del cuerpo en un objeto físico que sale despedido.
-func gib(part_visual: MeshInstance3D, impulse: Vector3) -> void:
+func gib(part_visual: MeshInstance3D, impulse: Vector3) -> XRToolsPickable:
 	var root := _root()
 	if root == null or part_visual == null or part_visual.mesh == null:
-		return
+		return null
 	var aabb := part_visual.mesh.get_aabb()
 	if _gibs.size() >= MAX_GIBS:
 		var old: RigidBody3D = _gibs.pop_front()
@@ -217,8 +218,9 @@ func gib(part_visual: MeshInstance3D, impulse: Vector3) -> void:
 		if is_instance_valid(trail):
 			trail.emitting = false)
 	get_tree().create_timer(16.0).timeout.connect(func() -> void:
-		if is_instance_valid(rb):
+		if is_instance_valid(rb) and not rb.is_picked_up():
 			rb.queue_free())
+	return rb
 
 
 ## Chispas al impactar contra el entorno.

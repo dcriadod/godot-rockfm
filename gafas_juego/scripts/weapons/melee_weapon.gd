@@ -14,6 +14,11 @@ const GUARD_LAYER := 256
 @export var blunt := false  ## aplasta: revienta cabezas y empuja mucho
 @export var knockback := 1.0
 @export var respawn_time := 15.0
+## A dos manos: la segunda mano apunta el arma y el golpe hace más daño.
+@export var two_handed := false
+@export var two_hand_bonus := 1.4
+## Regalo del público: desaparece si se pierde o nadie lo usa.
+@export var is_gift := false
 
 @onready var blade: Area3D = $Blade
 @onready var guard: Area3D = $Guard
@@ -44,6 +49,25 @@ func _ready() -> void:
 	dropped.connect(func(_p) -> void:
 		_controller = null
 		_dropped_at = Time.get_ticks_msec() / 1000.0)
+	add_to_group("player_weapons")
+	if two_handed:
+		second_hand_grab = SecondHandGrab.SECOND
+		grabbed.connect(_on_grabbed)
+	if is_gift:
+		_dropped_at = Time.get_ticks_msec() / 1000.0 + 20.0  # margen para que alguien lo recoja
+
+
+## Segunda mano: el arma sigue a la primera mano y apunta hacia la segunda (como una lanza real).
+func _on_grabbed(_p: Node3D, by: Node3D) -> void:
+	if _grab_driver and _grab_driver.secondary and _grab_driver.secondary.by == by:
+		var s := _grab_driver.secondary
+		s.drive_position = 0.0
+		s.drive_angle = 0.0
+		s.drive_aim = 1.0
+
+
+func is_two_hand_grip() -> bool:
+	return _grab_driver != null and _grab_driver.secondary != null
 
 
 func _physics_process(delta: float) -> void:
@@ -74,10 +98,11 @@ func _on_area(area: Area3D) -> void:
 	if not is_instance_valid(hb.enemy) or _cooldowns.has(hb.enemy):
 		return
 	var speed := _vel.length()
-	if speed < min_speed:
+	var two := is_two_hand_grip()
+	if speed < min_speed * (0.8 if two else 1.0):
 		return
 	_cooldowns[hb.enemy] = 0.3
-	var dmg := minf(speed * damage_per_speed, max_damage)
+	var dmg := minf(speed * damage_per_speed * (two_hand_bonus if two else 1.0), max_damage)
 	var point := blade.global_position.lerp(hb.global_position, 0.5)
 	hb.enemy.take_hit(hb, dmg, point, _vel.normalized(), speed * knockback, can_sever, blunt)
 	if blunt:
@@ -101,6 +126,9 @@ func _check_respawn() -> void:
 		return
 	var lost := global_position.y < -2.0
 	var abandoned := _dropped_at > 0.0 and Time.get_ticks_msec() / 1000.0 - _dropped_at > respawn_time
+	if is_gift and (lost or abandoned):
+		queue_free()
+		return
 	if lost or abandoned:
 		_dropped_at = -1.0
 		freeze = true

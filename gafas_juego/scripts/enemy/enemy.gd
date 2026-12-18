@@ -2,10 +2,12 @@ class_name Enemy
 extends CharacterBody3D
 ## Gladiador enemigo (diseño propio). Vivo: cuerpo animado con miembros "blandos" (muelles).
 ## Muerto: ragdoll de cuerpos rígidos unidos por articulaciones que se puede seguir despedazando.
+## Tipos: recluta (espada), bruto (garrote), arquero (dispara de lejos), reciario (red y tridente)
+## y jefe (un bruto enorme que sale cada 5 rondas).
 
 signal died(enemy: Enemy)
 
-enum Kind { RECRUIT, BRUTE }
+enum Kind { RECRUIT, BRUTE, ARCHER, RETIARIUS, BOSS }
 
 const GRAVITY := 20.0
 const HITBOX_LAYER := 128
@@ -15,6 +17,17 @@ const HURT_LAYER := 512
 const MAX_CORPSES := 5
 const WOB_STIFF := 110.0
 const WOB_DAMP := 9.0
+const TEARABLE := ["head", "arm_l", "arm_r", "leg_l", "leg_r"]
+
+## Datos de cada tipo: tamaño, vida, velocidad, alcance, daño, preparación del golpe (s),
+## probabilidad de bloquear y de esquivar.
+const STATS := {
+	Kind.RECRUIT: {"size": 1.0, "hp": 1.0, "speed": 1.0, "reach": 1.3, "dmg": 12.0, "windup": 0.55, "block": 0.35, "dodge": 0.2},
+	Kind.BRUTE: {"size": 1.15, "hp": 1.8, "speed": 0.75, "reach": 1.3, "dmg": 22.0, "windup": 0.8, "block": 0.25, "dodge": 0.05},
+	Kind.ARCHER: {"size": 0.97, "hp": 0.7, "speed": 1.05, "reach": 1.1, "dmg": 6.0, "windup": 0.5, "block": 0.0, "dodge": 0.45},
+	Kind.RETIARIUS: {"size": 1.0, "hp": 1.0, "speed": 1.05, "reach": 2.0, "dmg": 14.0, "windup": 0.6, "block": 0.2, "dodge": 0.35},
+	Kind.BOSS: {"size": 1.6, "hp": 6.0, "speed": 0.6, "reach": 1.5, "dmg": 35.0, "windup": 1.0, "block": 0.4, "dodge": 0.0},
+}
 
 static var _mesh_cache := {}
 static var _material: StandardMaterial3D
@@ -31,10 +44,13 @@ var parts := {}
 
 var _visual: Node3D
 var _size := 1.0
+var _stats: Dictionary
 var _t := randf() * 10.0
 var _state := "chase"
 var _state_t := 0.0
 var _attack_cd := 1.5
+var _ranged_cd := randf_range(1.5, 3.0)  # flechas y red
+var _react_cd := 0.0  # bloqueo y esquiva
 var _swing_done := false
 var _weapon_area: Area3D
 var _knock := Vector3.ZERO
@@ -44,13 +60,16 @@ var _rag_bodies: Array[RigidBody3D] = []
 var _joints: Array[Joint3D] = []
 var _grabber: Node3D  # puño del jugador que lo tiene agarrado
 var _grab_offset := Vector3.ZERO
+var _grab_part := ""
+var _thrown_t := 0.0  # tiempo en el que un choque contra algo le hace daño
+var _dodge_dir := Vector3.ZERO
 
 
 func _ready() -> void:
-	if kind == Kind.BRUTE:
-		_size = 1.15
-		max_hp *= 1.8
-		speed *= 0.75
+	_stats = STATS[kind]
+	_size = _stats["size"]
+	max_hp *= _stats["hp"]
+	speed *= _stats["speed"]
 	hp = max_hp
 	collision_layer = 2
 	collision_mask = 1
@@ -64,6 +83,10 @@ func _ready() -> void:
 	cs.position.y = 0.9 * _size
 	add_child(cs)
 	_build_body()
+
+
+func is_boss() -> bool:
+	return kind == Kind.BOSS
 
 
 # ================================================================ construcción
@@ -85,11 +108,17 @@ func _palette() -> Dictionary:
 	return GladiatorAnatomy.palette(kind)
 
 
-## Malla horneada de cada parte (tools/bake_gladiators.gd), compartida entre enemigos del mismo tipo.
+## El jefe usa las mallas del bruto, más grandes.
+func _mesh_kind() -> int:
+	return Kind.BRUTE if kind == Kind.BOSS else kind
+
+
+## Malla horneada de cada parte (tools/bake_ubc.gd), compartida entre enemigos del mismo tipo.
 func _get_mesh(pname: String) -> ArrayMesh:
-	var key := "%d:%s" % [kind, pname]
+	var mk := _mesh_kind()
+	var key := "%d:%s" % [mk, pname]
 	if not _mesh_cache.has(key):
-		_mesh_cache[key] = GladiatorAnatomy.get_mesh(kind, pname)
+		_mesh_cache[key] = GladiatorAnatomy.get_mesh(mk, pname)
 	return _mesh_cache[key]
 
 
@@ -120,8 +149,13 @@ func _add_part(pname: String, pivot_pos: Vector3, shape: Shape3D, shape_pos: Vec
 	cs.shape = shape
 	hb.add_child(cs)
 	mi.add_child(hb)
+	var hp_mult := 1.0
+	match kind:
+		Kind.BRUTE: hp_mult = 1.6
+		Kind.BOSS: hp_mult = 3.5
+		Kind.ARCHER: hp_mult = 0.8
 	parts[pname] = {
-		"pivot": pivot, "visual": mi, "hitbox": hb, "hp": part_hp * (1.6 if kind == Kind.BRUTE else 1.0),
+		"pivot": pivot, "visual": mi, "hitbox": hb, "hp": part_hp * hp_mult,
 		"severed": false, "severable": severable, "base": Vector3.ZERO,
 		"wob": Vector3.ZERO, "wob_v": Vector3.ZERO, "body": null, "joint": null,
 		"splay": float(mesh.get_meta("splay", 0.0)),
@@ -158,14 +192,39 @@ func _build_body() -> void:
 	_weapon_area.collision_layer = 0
 	_weapon_area.collision_mask = GUARD_LAYER | HURT_LAYER
 	_weapon_area.monitorable = false
-	var grip: Vector3 = (parts["arm_r"].visual as MeshInstance3D).mesh.get_meta("grip", Vector3(0, -0.66, 0))
-	_weapon_area.position = grip + Vector3(0, -0.29, 0)
+	var grip := _grip_local()
 	var ws := CollisionShape3D.new()
 	var wb := BoxShape3D.new()
-	wb.size = Vector3(0.16, 0.5, 0.16) if kind == Kind.BRUTE else Vector3(0.08, 0.5, 0.1)
+	match kind:
+		Kind.BRUTE, Kind.BOSS:
+			wb.size = Vector3(0.16, 0.5, 0.16)
+			_weapon_area.position = grip + Vector3(0, -0.29, 0)
+		Kind.RETIARIUS:
+			wb.size = Vector3(0.16, 1.1, 0.12)  # el tridente llega lejos
+			_weapon_area.position = grip + Vector3(0, -0.75, 0)
+		Kind.ARCHER:
+			wb.size = Vector3(0.1, 0.3, 0.5)  # golpe con el arco
+			_weapon_area.position = grip
+		_:
+			wb.size = Vector3(0.08, 0.5, 0.1)
+			_weapon_area.position = grip + Vector3(0, -0.29, 0)
 	ws.shape = wb
 	_weapon_area.add_child(ws)
 	parts["arm_r"].visual.add_child(_weapon_area)
+
+
+func _grip_local() -> Vector3:
+	return (parts["arm_r"].visual as MeshInstance3D).mesh.get_meta("grip", Vector3(0, -0.66, 0))
+
+
+## Posición en el mundo de la mano (arco del arquero, red del reciario).
+func _hand_world(arm: String) -> Vector3:
+	var mi: MeshInstance3D = parts[arm].visual
+	return mi.global_transform * _grip_local() if arm == "arm_r" else mi.global_transform * Vector3(0, -0.62, 0)
+
+
+func _chest() -> Vector3:
+	return global_position + Vector3.UP * 1.25 * _size
 
 
 # ======================================================================= IA
@@ -182,24 +241,25 @@ func _physics_process(delta: float) -> void:
 	var move := Vector3.ZERO
 	_state_t += delta
 	_attack_cd -= delta
-	_knock = _knock.move_toward(Vector3.ZERO, delta * 8.0)
+	_ranged_cd -= delta
+	_react_cd -= delta
+	_knock = _knock.move_toward(Vector3.ZERO, delta * (4.0 if _thrown_t > 0.0 else 8.0))
 
 	if player and not Game.game_over:
 		var to := player.global_position - global_position
 		to.y = 0.0
 		var dist := to.length()
 		var dir := to / maxf(dist, 0.001)
-		var reach := 1.3 * _size
-		var turn := 8.0 if _state == "chase" or _state == "windup" else 1.5
+		var reach: float = _stats["reach"] * _size
+		var turn := 8.0 if _state in ["chase", "windup", "aim", "net", "block"] else 1.5
 		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(delta * turn, 1.0))
+		if _state in ["chase", "recover"] and dist < 3.0:
+			_react_to_threats()
 		match _state:
 			"chase":
-				if dist > reach:
-					move = dir * speed * _speed_multiplier()
-				elif _attack_cd <= 0.0 and not parts["arm_r"].severed:
-					_set_state("windup")
+				move = _chase_move(dir, dist, reach)
 			"windup":
-				if _state_t >= (0.8 if kind == Kind.BRUTE else 0.55):
+				if _state_t >= _stats["windup"]:
 					_set_state("swing")
 					_swing_done = false
 			"swing":
@@ -215,16 +275,104 @@ func _physics_process(delta: float) -> void:
 				if _state_t >= 0.9:
 					_attack_cd = randf_range(0.5, 1.2)
 					_set_state("chase")
+			"block":
+				if _state_t >= 0.6:
+					_attack_cd = 0.1  # contraataque
+					_set_state("chase")
+			"dodge":
+				if _state_t >= 0.35:
+					_attack_cd = randf_range(0.2, 0.6)
+					_set_state("chase")
+			"aim":
+				if _state_t >= 1.1:
+					_shoot_arrow(player)
+					_ranged_cd = randf_range(2.5, 3.8)
+					_set_state("recover")
+			"net":
+				if _state_t >= 0.7:
+					_throw_net(player)
+					_ranged_cd = randf_range(8.0, 11.0)
+					_set_state("recover")
 
 	velocity.x = move.x + _knock.x
 	velocity.z = move.z + _knock.z
+	var fall_speed := velocity.y
 	move_and_slide()
-	_animate(delta, move.length())
+	if _thrown_t > 0.0:
+		_thrown_t -= delta
+		_check_thrown_impacts()
+	if is_on_floor() and fall_speed < -7.0 and alive:
+		# caída desde lo alto (lo han levantado y soltado)
+		_self_hit(fall_speed * fall_speed * 1.1, global_position + Vector3.UP * 0.3, Vector3.DOWN)
+	if alive:
+		_animate(delta, move.length())
+
+
+func _chase_move(dir: Vector3, dist: float, reach: float) -> Vector3:
+	var mult := _speed_multiplier()
+	match kind:
+		Kind.ARCHER:
+			# se mantiene lejos y dispara; si te acercas mucho retrocede o te golpea con el arco
+			if dist < reach and _attack_cd <= 0.0 and not parts["arm_r"].severed:
+				_set_state("windup")
+				return Vector3.ZERO
+			if dist < 5.0:
+				var away := -dir
+				if (global_position + away * 1.5).length() > 11.0:
+					away = dir.cross(Vector3.UP)  # contra el muro: se aparta de lado
+				return away * speed * mult
+			if dist < 12.0:
+				if _ranged_cd <= 0.0 and not parts["arm_r"].severed and not parts["arm_l"].severed:
+					_set_state("aim")
+					Sfx.play("bow", global_position + Vector3.UP * 1.4, -6.0, 0.7)
+				return Vector3.ZERO
+			return dir * speed * mult
+		Kind.RETIARIUS:
+			if dist > 3.5 and dist < 8.0 and _ranged_cd <= 0.0 and not parts["arm_l"].severed:
+				_set_state("net")
+				return Vector3.ZERO
+	if dist > reach:
+		return dir * speed * mult
+	if _attack_cd <= 0.0 and not parts["arm_r"].severed:
+		_set_state("windup")
+	return Vector3.ZERO
 
 
 func _set_state(s: String) -> void:
 	_state = s
 	_state_t = 0.0
+
+
+## Si un arma del jugador viene rápido hacia él, a veces bloquea o esquiva.
+func _react_to_threats() -> void:
+	if _react_cd > 0.0:
+		return
+	var chest := _chest()
+	var threat := false
+	for w in get_tree().get_nodes_in_group("player_weapons"):
+		var mw := w as MeleeWeapon
+		if mw and mw.is_held() and mw.impact_velocity().length() > 3.0 \
+				and mw.blade.global_position.distance_to(chest) < 1.4 * _size:
+			threat = true
+			break
+	if not threat:
+		for f in get_tree().get_nodes_in_group("player_fists"):
+			var fist := f as Fist
+			if fist and fist.speed() > 3.5 and fist.global_position.distance_to(chest) < 0.9 * _size:
+				threat = true
+				break
+	if not threat:
+		return
+	_react_cd = randf_range(1.5, 2.2)
+	var roll := randf()
+	if roll < _stats["block"] and not parts["arm_r"].severed:
+		_set_state("block")
+	elif roll < _stats["block"] + _stats["dodge"] and _speed_multiplier() == 1.0:
+		var side := global_basis.x * (1.0 if randf() < 0.5 else -1.0)
+		if (global_position + side * 1.5).length() > 11.5:
+			side = -side
+		_knock = side * 4.5 + global_basis.z * 1.5
+		_set_state("dodge")
 
 
 func _check_weapon_contact() -> void:
@@ -239,13 +387,16 @@ func _check_weapon_contact() -> void:
 			hurt = a
 	if hurt:
 		_swing_done = true
-		Game.player.take_damage(22.0 if kind == Kind.BRUTE else 12.0)
-		Sfx.play("thud" if kind == Kind.BRUTE else "stab", _weapon_area.global_position)
+		Game.player.take_damage(_stats["dmg"])
+		Sfx.play("thud" if kind in [Kind.BRUTE, Kind.BOSS] else "stab", _weapon_area.global_position)
 
 
 func _parried(w: MeleeWeapon, point: Vector3) -> void:
 	_swing_done = true
 	w.on_parry(point)
+	if is_boss():
+		_set_state("recover")  # al jefe no se le desequilibra con un bloqueo
+		return
 	_set_state("stagger")
 	_add_wob("arm_r", Vector3(-6, 0, 0))
 	_torso_wob_v += Vector3(-2.5, 0, 0)
@@ -260,6 +411,26 @@ func _speed_multiplier() -> float:
 	return 1.0
 
 
+# ====================================================== flechas y red
+
+func _shoot_arrow(player: Node3D) -> void:
+	if parts["arm_r"].severed:
+		return
+	var from := _hand_world("arm_r") + Vector3.UP * 0.05
+	var target: Vector3 = player.head_position() + Vector3(0, -0.25, 0)
+	target += Vector3(randf_range(-0.3, 0.3), randf_range(-0.2, 0.2), randf_range(-0.3, 0.3))
+	Projectile.launch(Projectile.Type.ARROW, from, target, 22.0)
+	Sfx.play("bow", from)
+
+
+func _throw_net(player: Node3D) -> void:
+	if parts["arm_l"].severed:
+		return
+	var from := _hand_world("arm_l") + Vector3.UP * 0.2
+	Projectile.launch(Projectile.Type.NET, from, player.head_position() + Vector3(0, -0.4, 0), 10.0)
+	Sfx.play("thud", from, -6.0, 1.4)
+
+
 # ================================================================== agarre
 
 func is_grabbed() -> bool:
@@ -270,11 +441,16 @@ func is_grabbed_by(who: Node3D) -> bool:
 	return alive and _state == "grabbed" and _grabber == who
 
 
-## El jugador lo agarra: deja de atacar y sigue a la mano.
-func grab_by(who: Node3D) -> bool:
-	if not alive or is_grabbed():
+func grabbed_part() -> String:
+	return _grab_part
+
+
+## El jugador lo agarra: deja de atacar y sigue a la mano. Al jefe no se le puede agarrar.
+func grab_by(who: Node3D, pname := "torso") -> bool:
+	if not alive or is_grabbed() or is_boss():
 		return false
 	_grabber = who
+	_grab_part = pname
 	_grab_offset = global_position - who.global_position
 	_swing_done = true
 	_set_state("grabbed")
@@ -283,14 +459,48 @@ func grab_by(who: Node3D) -> bool:
 
 
 ## Al soltarlo sale despedido con la velocidad de la mano y se queda aturdido.
+## Si va rápido, chocar contra un muro, otro gladiador o los pinchos le hace daño.
 func release_grab(who: Node3D, throw_vel: Vector3) -> void:
 	if _grabber != who or _state != "grabbed":
 		return
 	_grabber = null
+	_grab_part = ""
 	var v := throw_vel / _size
-	_knock = Vector3(v.x, 0, v.z) * 1.4
-	velocity.y = clampf(v.y, -2.0, 6.0)
+	_knock = Vector3(v.x, 0, v.z) * 1.6
+	velocity.y = clampf(v.y * 1.2, -2.0, 7.0)
+	if _knock.length() > 2.5 or velocity.y > 3.0:
+		_thrown_t = 1.5
 	_set_state("stagger")
+
+
+## Cuánto se ha quedado atrás respecto a la mano (sirve para arrancar miembros al tirar).
+func grab_lag() -> float:
+	if not is_instance_valid(_grabber):
+		return 0.0
+	return (_grabber.global_position + _grab_offset - global_position).length()
+
+
+## Velocidad de tirón necesaria para arrancar un miembro (más en los grandes).
+func tear_speed() -> float:
+	return 3.0 * _size * _size
+
+
+## Arranca un miembro de un tirón. Devuelve el trozo (cogible) para dejarlo en la mano.
+func tear_part(pname: String, dir: Vector3) -> XRToolsPickable:
+	if not alive or not parts.has(pname) or parts[pname].severed or not parts[pname].severable:
+		return null
+	if _state == "grabbed":
+		_grabber = null
+		_grab_part = ""
+		_set_state("stagger")
+	var gib := _sever(pname, dir, 2.0)
+	Game.add_score(50)
+	Game.crowd("big")
+	Sfx.play("gore", _chest(), 4.0, 0.85)
+	if pname == "head" and alive:
+		Game.add_score(50)
+		_die(dir)
+	return gib
 
 
 func _grabbed_process(delta: float) -> void:
@@ -307,8 +517,62 @@ func _grabbed_process(delta: float) -> void:
 	# forcejeo: patalea y manotea
 	if randf() < delta * 6.0:
 		_add_wob(["arm_l", "arm_r", "leg_l", "leg_r", "head"].pick_random(),
-		Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)))
+			Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)))
 	_animate(delta, 0.0)
+
+
+## Choques mientras va lanzado: muros (con o sin pinchos) y otros gladiadores.
+func _check_thrown_impacts() -> void:
+	var spd := Vector2(_knock.x, _knock.z).length()
+	if spd < 2.5:
+		return
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var n := c.get_normal()
+		if absf(n.y) > 0.6:
+			continue
+		var point := c.get_position()
+		if Arena.near_spike_wall(point):
+			Gore.blood_burst(point, n + Vector3.UP * 0.5, 50, 5.0)
+			Gore.wall_splat(point + n * 0.3, -n, 1.0)
+			Sfx.play("gore", point, 4.0)
+			Game.crowd("big")
+			_self_hit(260.0, point, -n)
+		else:
+			Gore.wall_splat(point + n * 0.3, -n, 0.6)
+			Sfx.play("thud", point, 3.0, 0.8)
+			if spd > 5.0:
+				Game.crowd("gasp")
+			_self_hit(spd * 14.0, point, -n)
+		_knock = _knock.bounce(n) * 0.3
+		_thrown_t = 0.0
+		return
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var other := e as Enemy
+		if other == self or not other.alive:
+			continue
+		var d := other.global_position - global_position
+		d.y = 0.0
+		if d.length() < 0.7 * (_size + other._size) * 0.5 + 0.35:
+			var push := Vector3(_knock.x, 0, _knock.z)
+			var point := global_position.lerp(other.global_position, 0.5) + Vector3.UP * 1.1
+			Sfx.play("thud", point, 4.0, 0.7)
+			Game.crowd("gasp")
+			other._knock += push * 0.7
+			if not other.is_boss():
+				other._set_state("stagger")
+			other._self_hit(spd * 9.0, point, push.normalized())
+			_self_hit(spd * 9.0, point, -push.normalized())
+			_knock *= 0.25
+			_thrown_t = 0.0
+			return
+
+
+## Daño contundente en el torso (choques, caídas, pinchos).
+func _self_hit(dmg: float, point: Vector3, dir: Vector3) -> void:
+	if not parts.has("torso"):
+		return
+	take_hit(parts["torso"].hitbox, dmg, point, dir, minf(dmg / 12.0, 8.0), false, true)
 
 
 # ================================================================== animación
@@ -322,6 +586,7 @@ func _animate(delta: float, moving: float) -> void:
 	parts["arm_l"].base = Vector3(-sw * 0.7 + 0.2, 0, parts["arm_l"].splay - 0.06)
 	parts["head"].base = Vector3.ZERO
 	var arm := 0.5 + sw * 0.3
+	var arm_z := 0.04
 	match _state:
 		"windup":
 			arm = lerpf(0.5, 2.9, clampf(_state_t / 0.35, 0.0, 1.0))
@@ -332,7 +597,22 @@ func _animate(delta: float, moving: float) -> void:
 			arm = lerpf(0.1, 0.5, clampf(_state_t / 0.45, 0.0, 1.0))
 		"stagger":
 			arm = 1.8
-	parts["arm_r"].base = Vector3(arm, 0, parts["arm_r"].splay + 0.04)
+		"block":
+			# arma cruzada delante del cuerpo
+			arm = lerpf(0.5, 1.7, clampf(_state_t / 0.12, 0.0, 1.0))
+			arm_z = -0.5
+		"aim":
+			# arco al frente y la otra mano tensando la cuerda
+			arm = lerpf(0.5, 1.5, clampf(_state_t / 0.3, 0.0, 1.0))
+			parts["arm_l"].base = Vector3(lerpf(0.2, 1.45, clampf(_state_t / 0.4, 0.0, 1.0)), 0, -0.35)
+		"net":
+			arm = 0.4
+			var k := clampf(_state_t / 0.7, 0.0, 1.0)
+			parts["arm_l"].base = Vector3(lerpf(0.2, 2.6, k), 0, parts["arm_l"].splay - 0.3 * k)
+		"grabbed":
+			arm = 1.2 + sin(_t * 9.0) * 0.4
+			parts["arm_l"].base = Vector3(1.2 + cos(_t * 8.0) * 0.4, 0, parts["arm_l"].splay - 0.2)
+	parts["arm_r"].base = Vector3(arm, 0, parts["arm_r"].splay + arm_z)
 
 	var base_rot := Vector3.ZERO
 	var base_y := 0.0
@@ -345,6 +625,10 @@ func _animate(delta: float, moving: float) -> void:
 		base_rot.x += 0.15
 	elif _state == "swing":
 		base_rot.x -= 0.2
+	elif _state == "dodge":
+		base_rot.z += 0.25
+	elif _state == "grabbed":
+		base_rot.x += 0.3
 
 	# muelles: los golpes desplazan cada parte y vuelven a su sitio rebotando
 	for pname in parts:
@@ -380,6 +664,18 @@ func take_hit(hitbox: Hitbox, damage: float, point: Vector3, dir: Vector3,
 	var part: Dictionary = parts[pname]
 	if part.severed:
 		return
+	# bloqueo: golpes por delante que no van a las piernas
+	if alive and _state == "block" and not pname.begins_with("leg") \
+			and dir.dot(-global_basis.z) < 0.3:
+		Sfx.play("clang", point)
+		Gore.impact(point, -dir)
+		_add_wob("arm_r", _hit_axis(dir) * force)
+		_knock += Vector3(dir.x, 0, dir.z) * force * 0.15
+		if blunt and force > 7.0 and not is_boss():
+			_set_state("stagger")  # un golpe muy fuerte rompe la guardia
+		return
+	if alive:
+		Game.on_action()
 	var dmg := damage * hitbox.damage_mult
 	Gore.blood_burst(point, dir + Vector3.UP * 0.4, int(clampf(damage * 0.5, 8, 35)), 2.5 + damage * 0.05)
 	if damage > 25.0:
@@ -401,38 +697,46 @@ func take_hit(hitbox: Hitbox, damage: float, point: Vector3, dir: Vector3,
 		var axis := _hit_axis(dir)
 		_add_wob(pname, axis * force * 2.5)
 		_torso_wob_v += axis * force * (0.8 if pname == "torso" else 0.3)
-		_knock += Vector3(dir.x, 0, dir.z) * force * (0.5 if blunt else 0.25)
-		if force > 4.0 and _state != "swing" and _state != "grabbed":
+		var knock_mult := 0.5 if blunt else 0.25
+		if is_boss():
+			knock_mult *= 0.3
+		if _state != "grabbed":
+			_knock += Vector3(dir.x, 0, dir.z) * force * knock_mult
+		var stagger_force := 9.0 if is_boss() else 4.0
+		if force > stagger_force and _state not in ["swing", "grabbed"]:
 			_set_state("stagger")
 
-	if blunt and pname == "head" and damage >= 55.0:
+	if blunt and pname == "head" and damage >= 55.0 * (2.0 if is_boss() else 1.0):
 		_crush_head(dir)
 		return
 	if can_sever and part.severable and part.hp <= 0.0:
 		_sever(pname, dir, force)
 		if alive and pname == "head":
 			Game.add_score(50)
+			Game.crowd("big")
 			_die(dir)
 			return
 	if alive and hp <= 0.0:
 		_die(dir)
 
 
-func _sever(pname: String, dir: Vector3, force := 4.0) -> void:
+## Corta un miembro. Si está vivo, devuelve el trozo que sale volando (se puede coger).
+func _sever(pname: String, dir: Vector3, force := 4.0) -> XRToolsPickable:
 	var part: Dictionary = parts[pname]
 	if part.severed:
-		return
+		return null
 	part.severed = true
+	var gib: XRToolsPickable = null
 	var mi: MeshInstance3D = part.visual
 	var origin: Vector3 = (part.pivot as Node3D).global_position
 	var impulse := dir * clampf(force, 2.0, 6.0) + Vector3.UP * 2.5
 	if pname == "arm_r":
 		_weapon_area.monitoring = false
-		if _state in ["windup", "swing"]:
+		if _state in ["windup", "swing", "aim"]:
 			_set_state("stagger")
 	if alive:
 		Game.add_score(25)
-		Gore.gib(mi, impulse)
+		gib = Gore.gib(mi, impulse)
 	else:
 		# en el ragdoll el miembro ya es un cuerpo rígido: basta con romper la articulación
 		var joint: Joint3D = part.joint
@@ -444,6 +748,7 @@ func _sever(pname: String, dir: Vector3, force := 4.0) -> void:
 	Gore.blood_burst(origin, Vector3.UP + dir * 0.5, 40, 5.0)
 	Sfx.play("gore", origin)
 	_bleeding_stump(part.pivot if alive else _torso_node(), origin)
+	return gib
 
 
 func _torso_node() -> Node3D:
@@ -493,6 +798,7 @@ func _crush_head(dir: Vector3) -> void:
 		Gore.gib(chunk, dir * 3.0 + Vector3(randf_range(-2, 2), randf_range(1, 4), randf_range(-2, 2)))
 	Sfx.play("gore", at, 4.0, 0.8)
 	Game.add_score(75)
+	Game.crowd("big")
 	if alive:
 		_die(dir)
 	else:
@@ -505,13 +811,22 @@ func _die(dir: Vector3) -> void:
 	if not alive:
 		return
 	alive = false
+	_grabber = null
 	collision_layer = 0
 	($Capsule as CollisionShape3D).set_deferred("disabled", true)
 	_weapon_area.monitoring = false
-	Game.kills += 1
-	Game.add_score(200 if kind == Kind.BRUTE else 100)
+	Game.on_kill()
+	var points := 200
+	match kind:
+		Kind.BRUTE, Kind.RETIARIUS: points = 200
+		Kind.ARCHER: points = 150
+		Kind.BOSS: points = 1000
+		_: points = 100
+	Game.add_score(points)
+	if is_boss():
+		Game.crowd("big")
 	died.emit(self)
-	Sfx.play("death", global_position + Vector3.UP * 1.5)
+	Sfx.play("death", global_position + Vector3.UP * 1.5, 0.0, 0.7 if is_boss() else 1.0)
 	_make_ragdoll(dir)
 	_register_corpse()
 
@@ -519,12 +834,12 @@ func _die(dir: Vector3) -> void:
 func _make_ragdoll(dir: Vector3) -> void:
 	var root := get_tree().current_scene
 	var inherited := velocity + dir * 2.0 + _knock
-	var torso := _make_body(parts["torso"], 9.0, root, inherited)
+	var torso := _make_body(parts["torso"], 9.0 * _size, root, inherited)
 	for pname in ["head", "arm_l", "arm_r", "leg_l", "leg_r"]:
 		var part: Dictionary = parts[pname]
 		if part.severed:
 			continue
-		var body := _make_body(part, 2.5 if pname.begins_with("leg") else 1.8, root, inherited)
+		var body := _make_body(part, (2.5 if pname.begins_with("leg") else 1.8) * _size, root, inherited)
 		var joint := ConeTwistJoint3D.new()
 		root.add_child(joint)
 		joint.global_position = (part.pivot as Node3D).global_position

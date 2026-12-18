@@ -19,7 +19,7 @@ func _ready() -> void:
 	board.pixel_size = 0.006
 	board.outline_size = 12
 	board.modulate = Color(1, 0.85, 0.35)
-	board.position = Vector3(0, 4.6, -12.1)  # delante de la columna del fondo
+	board.position = Vector3(0, 3.5, -12.1)  # delante de la columna del fondo, bajo el palco del emperador
 	add_child(board)
 
 

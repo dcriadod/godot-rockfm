@@ -14,20 +14,41 @@ const GATE_ANGLES := [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]
 const GATE_HALF_WIDTH := 0.14  # en radianes (~3,6 m de hueco)
 const DOOR_HEIGHT := 3.4
 
+## Palco del emperador: al frente del jugador, entre dos puertas.
+const EMPEROR_ANGLE := PI * 1.5
+## Segmentos del muro con pinchos (entre columnas y estandartes).
+const SPIKE_WALL_SEGMENTS := [1, 29]
+const GIFT_SCENES := ["sword", "mace", "axe", "spear", "shield", "hammer"]
+const MAX_GIFTS := 3
+
+## Centros de los muros con pinchos (para saber si un gladiador lanzado se clava).
+static var spike_wall_points: Array[Vector3] = []
+
 var _crowd_mat: ShaderMaterial
 var _excite := 0.0
 var _crowd_audio: AudioStreamPlayer
+var _crowd_cd := 0.0
+var _gifts: Array[Node3D] = []
+var _emperor_arm: Node3D
+var _emperor_hand: Node3D
+var _verdict: Label3D
 
 
 func _ready() -> void:
+	spike_wall_points.clear()
 	_build_floor()
 	_build_wall()
+	_build_spike_walls()
 	_build_stands()
+	_build_emperor()
 	_build_table()
+	_build_traps()
 	_build_crowd_audio()
+	Game.crowd_event.connect(_on_crowd)
 
 
 func _process(delta: float) -> void:
+	_crowd_cd -= delta
 	_excite = move_toward(_excite, 0.0, delta * 0.35)
 	if _crowd_mat:
 		_crowd_mat.set_shader_parameter("excite", _excite)
@@ -39,6 +60,107 @@ func _process(delta: float) -> void:
 func cheer(amount := 0.6) -> void:
 	_excite = clampf(_excite + amount, 0.0, 1.0)
 	crowd_cheer.emit()
+
+
+static func near_spike_wall(p: Vector3) -> bool:
+	for c in spike_wall_points:
+		if Vector2(p.x - c.x, p.z - c.z).length() < 1.3 and p.y < 2.8:
+			return true
+	return false
+
+
+# ================================================================ público
+
+## Reacciones del público a lo que pasa en la arena (señal Game.crowd_event).
+func _on_crowd(kind: String, amount: int) -> void:
+	var player: Node = Game.player
+	match kind:
+		"cheer":
+			cheer(0.5)
+			if _crowd_cd <= 0.0:
+				Sfx.play_2d("cheer", -6.0)
+				_crowd_cd = 1.0
+		"big":
+			cheer(1.0)
+			if _crowd_cd <= 0.0:
+				Sfx.play_2d("cheer", 0.0)
+				_crowd_cd = 1.2
+		"combo":
+			cheer(1.0)
+			Sfx.play_2d("cheer", 2.0, 1.05)
+			_crowd_cd = 1.5
+			if player:
+				player.show_message("¡COMBO x%d!" % amount, 1.5)
+			if amount >= 3:
+				throw_gift()
+		"gasp":
+			if _crowd_cd <= 0.0:
+				Sfx.play_2d("gasp", 0.0)
+				_crowd_cd = 0.8
+		"boo":
+			_excite = 0.0
+			Sfx.play_2d("boo", 0.0)
+			if player:
+				player.show_message("¡El público se aburre!\n¡A luchar!", 2.0)
+
+
+## El público lanza un arma desde las gradas hacia el jugador.
+func throw_gift() -> Node3D:
+	_gifts = _gifts.filter(func(g: Node3D) -> bool: return is_instance_valid(g))
+	if _gifts.size() >= MAX_GIFTS:
+		var old := _gifts[0] as MeleeWeapon
+		if old and old.is_held():
+			return null
+		_gifts.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
+	var scene: PackedScene = load("res://scenes/weapons/%s.tscn" % GIFT_SCENES.pick_random())
+	var w := scene.instantiate() as MeleeWeapon
+	w.is_gift = true
+	var a := randf() * TAU
+	while _is_gate(a) or absf(angle_difference(a, EMPEROR_ANGLE)) < 0.3:
+		a = randf() * TAU
+	var start := Vector3(cos(a), 0, sin(a)) * (radius + 1.6) + Vector3.UP * (wall_height + 1.6)
+	var target := Vector3.ZERO
+	if Game.player:
+		target = Game.player.global_position
+	target += Vector3(randf_range(-1.5, 1.5), 0.3, randf_range(-1.5, 1.5))
+	target = target.limit_length(radius - 2.0)
+	get_parent().add_child(w)
+	w.global_position = start
+	w.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
+	var t := 1.4
+	w.linear_velocity = (target - start) / t + Vector3.UP * (0.5 * 9.8 * t)
+	w.angular_velocity = Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4))
+	_gifts.append(w)
+	cheer(0.6)
+	Sfx.play_2d("cheer", -4.0, 1.1)
+	return w
+
+
+## Pulgar del emperador al acabar la ronda. Devuelve tras la animación.
+func emperor_judge(thumb_up: bool, text: String) -> void:
+	if _emperor_arm == null:
+		return
+	_verdict.text = ""
+	var tw := create_tween()
+	_emperor_hand.rotation.y = PI / 2  # mano de lado: suspense
+	tw.tween_property(_emperor_arm, "rotation:x", 1.4, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.9)
+	tw.tween_property(_emperor_hand, "rotation:y", 0.0 if thumb_up else PI, 0.35)
+	tw.tween_callback(func() -> void:
+		_verdict.text = text
+		_verdict.modulate = Color(1, 0.85, 0.3) if thumb_up else Color(1, 0.35, 0.3)
+		if thumb_up:
+			cheer(1.0)
+			Sfx.play_2d("cheer", 2.0)
+		else:
+			_excite = 0.0
+			Sfx.play_2d("boo", 0.0))
+	tw.tween_interval(2.5)
+	tw.tween_property(_emperor_arm, "rotation:x", 0.0, 0.8)
+	tw.tween_callback(func() -> void: _verdict.text = "")
+	await tw.finished
 
 
 static func gate_positions(r: float) -> Array[Vector3]:
@@ -240,6 +362,8 @@ func _build_stands() -> void:
 			for k in 3:
 				if rng.randf() < 0.2:
 					continue
+				if t < 3 and absf(angle_difference(a, EMPEROR_ANGLE)) < 0.13:
+					continue  # hueco para el palco del emperador
 				var aa := a + (k - 1) * (seg / r) * 0.32 + rng.randf_range(-0.03, 0.03)
 				var dir := Vector3(cos(aa), 0, sin(aa))
 				var h := rng.randf_range(0.92, 1.04)  # altura variable
@@ -293,13 +417,113 @@ void fragment() {
 # ============================================================ mesa de armas
 
 func _build_table() -> void:
-	var body := _body(Vector3(0, 0, -1.1))
+	_table(Vector3(0, 0, -1.1), Vector2(2.0, 0.8))
+	_table(Vector3(1.8, 0, -0.3), Vector2(0.9, 1.4))  # escudo y martillo
+
+
+func _table(pos: Vector3, size: Vector2) -> void:
+	var body := _body(pos)
 	var wood := Mats.wood()
-	_mesh(body, BodyBuilder.box(Vector3(2.0, 0.07, 0.8)), Vector3(0, 0.86, 0), Basis(), wood)
-	for x in [-0.92, 0.92]:
-		for z in [-0.33, 0.33]:
+	_mesh(body, BodyBuilder.box(Vector3(size.x, 0.07, size.y)), Vector3(0, 0.86, 0), Basis(), wood)
+	for x in [-size.x / 2 + 0.08, size.x / 2 - 0.08]:
+		for z in [-size.y / 2 + 0.07, size.y / 2 - 0.07]:
 			_mesh(body, BodyBuilder.box(Vector3(0.08, 0.83, 0.08)), Vector3(x, 0.415, z), Basis(), wood)
-	_shape(body, Vector3(2.0, 0.9, 0.8), Vector3(0, 0.45, 0), Basis())
+	_shape(body, Vector3(size.x, 0.9, size.y), Vector3(0, 0.45, 0), Basis())
+
+
+# ================================================================== trampas
+
+func _build_traps() -> void:
+	for a in [0.0, PI * 0.5, PI, PI * 1.5]:
+		var trap := SpikeTrap.new()
+		trap.position = Vector3(cos(a), 0, sin(a)) * 5.5
+		trap.rotation.y = -a
+		add_child(trap)
+
+
+## Paneles de madera con pinchos de hierro en el muro: lanzar a un gladiador contra ellos lo ensarta.
+func _build_spike_walls() -> void:
+	var wood := Mats.door_wood()
+	var iron := Mats.metal(Color(0.4, 0.4, 0.42))
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.04
+	cone.height = 0.4
+	cone.radial_segments = 6
+	cone.rings = 1
+	var spikes: Array[Transform3D] = []
+	for i: int in SPIKE_WALL_SEGMENTS:
+		var a := TAU * (i + 0.5) / segments
+		var dir := Vector3(cos(a), 0, sin(a))
+		var face := Basis(Vector3.UP, -a + PI / 2)  # X a lo largo del muro, Z hacia fuera
+		var c := dir * (radius - 0.04) + Vector3.UP * 1.35
+		spike_wall_points.append(c)
+		_mesh(self, BodyBuilder.box(Vector3(1.4, 1.9, 0.08)), c, face, wood)
+		for bx in [-0.6, 0.6]:
+			_mesh(self, BodyBuilder.box(Vector3(0.08, 1.95, 0.1)), c + face.x * bx, face, iron)
+		for x in 5:
+			for y in 5:
+				var p := c + face.x * (-0.56 + x * 0.28) + Vector3.UP * (-0.72 + y * 0.36) - dir * 0.24
+				# el cono apunta hacia el centro de la arena
+				spikes.append(Transform3D(Basis(dir.cross(Vector3.UP).normalized(), PI / 2) * Basis.IDENTITY, p))
+	_multimesh(cone, spikes, iron)
+
+
+# ================================================================ emperador
+
+## Palco con toldo púrpura sobre el muro y el emperador, que da su veredicto con el pulgar.
+func _build_emperor() -> void:
+	var dir := Vector3(cos(EMPEROR_ANGLE), 0, sin(EMPEROR_ANGLE))
+	var face := Basis(Vector3.UP, -EMPEROR_ANGLE + PI / 2)
+	var base := dir * (radius + 0.75) + Vector3.UP * wall_height
+	var purple := Mats.plain(Color(0.36, 0.07, 0.34), 0.9)
+	var gold := Mats.metal(Color(0.85, 0.65, 0.25))
+	var marble := Mats.sandstone()
+	# suelo del palco, colgadura en el muro y toldo sobre columnas
+	_mesh(self, BodyBuilder.box(Vector3(3.6, 0.35, 1.7)), base + Vector3.UP * 0.18, face, marble)
+	_mesh(self, BodyBuilder.box(Vector3(3.2, 1.6, 0.05)), dir * (radius - 0.06) + Vector3.UP * (wall_height - 0.95), face, purple)
+	_mesh(self, BodyBuilder.box(Vector3(3.3, 0.08, 0.07)), dir * (radius - 0.08) + Vector3.UP * (wall_height - 0.15), face, gold)
+	for sx in [-1.6, 1.6]:
+		for sz in [-0.7, 0.7]:
+			_mesh(self, BodyBuilder.cylinder(0.07, 2.3, 10), base + face.x * sx + dir * sz + Vector3.UP * 1.5, Basis(), marble)
+	_mesh(self, BodyBuilder.box(Vector3(3.6, 0.14, 1.8)), base + Vector3.UP * 2.7, face, purple)
+	_mesh(self, BodyBuilder.box(Vector3(3.7, 0.06, 1.9)), base + Vector3.UP * 2.62, face, gold)
+
+	# emperador: toga blanca, banda púrpura, cabeza del modelo base con corona de laurel
+	var emp := Node3D.new()
+	add_child(emp)
+	emp.global_position = base + Vector3.UP * 0.35 - dir * 0.1
+	emp.basis = Basis.looking_at(-dir).scaled(Vector3.ONE * 1.3)  # mira al centro de la arena
+	var skin := Mats.plain(Color(0.78, 0.6, 0.48), 0.7)
+	_mesh(emp, BodyBuilder.cylinder(0.3, 1.25, 16), Vector3(0, 0.62, 0), Basis(), Mats.plain(Color(0.92, 0.9, 0.84), 0.9))
+	_mesh(emp, BodyBuilder.box(Vector3(0.16, 1.1, 0.63)), Vector3(0, 0.7, 0), Basis(Vector3(0, 0, 1), 0.5), purple)
+	var head := MeshInstance3D.new()
+	head.mesh = GladiatorAnatomy.get_mesh(1, "head")
+	head.position = Vector3(0, 1.22, 0)
+	emp.add_child(head)
+	var laurel := TorusMesh.new()
+	laurel.inner_radius = 0.09
+	laurel.outer_radius = 0.12
+	_mesh(emp, laurel, Vector3(0, 1.43, -0.02), Basis.from_scale(Vector3(1.0, 0.5, 1.15)), gold)
+	# brazo derecho con la mano bien grande para que se vea desde la arena
+	_emperor_arm = Node3D.new()
+	_emperor_arm.position = Vector3(0.32, 1.15, 0)
+	emp.add_child(_emperor_arm)
+	_mesh(_emperor_arm, BodyBuilder.capsule(0.07, 0.6), Vector3(0, -0.28, 0), Basis(), purple)
+	_emperor_hand = Node3D.new()
+	_emperor_hand.position = Vector3(0, -0.62, 0)
+	_emperor_hand.scale = Vector3.ONE * 2.2
+	_emperor_arm.add_child(_emperor_hand)
+	_mesh(_emperor_hand, BodyBuilder.box(Vector3(0.09, 0.1, 0.09)), Vector3.ZERO, Basis(), skin)
+	# pulgar: apunta a -Z local, que es "arriba" con el brazo extendido
+	_mesh(_emperor_hand, BodyBuilder.capsule(0.022, 0.11), Vector3(0, 0.0, -0.08), Basis(Vector3(1, 0, 0), PI / 2), skin)
+	_verdict = Label3D.new()
+	_verdict.font_size = 96
+	_verdict.pixel_size = 0.012
+	_verdict.outline_size = 18
+	_verdict.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_verdict.position = base + Vector3.UP * 3.4 - dir * 0.6
+	add_child(_verdict)
 
 
 # =================================================================== sonido

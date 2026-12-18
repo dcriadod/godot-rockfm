@@ -12,6 +12,8 @@
 
 [ext_resource type="Texture2D" path="res://assets/sky/circus_maximus_1_1k.hdr" id="10"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/xr/start_xr.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/shield.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/hammer.tscn" id="13"]
 
 [sub_resource type="PanoramaSkyMaterial" id="SkyMat"]
 panorama = ExtResource("10")
@@ -73,6 +75,12 @@ transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.6, 0.94, -0.72)
 
 [node name="Spear" parent="." instance=ExtResource("9")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.55, 0.94, -1.42)
+
+[node name="Shield" parent="." instance=ExtResource("12")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 1.6, 0.93, -0.3)
+
+[node name="Hammer" parent="." instance=ExtResource("13")]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 2.05, 0.97, 0.25)
 
 [connection signal="xr_started" from="StartXR" to="." method="_on_start_xr_xr_started"]
 [connection signal="xr_failed_to_initialize" from="StartXR" to="." method="_on_start_xr_failed"]

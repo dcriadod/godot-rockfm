@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/effects/vignette.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/player/poke/poke.tscn" id="9"]
 [ext_resource type="Script" path="res://scripts/player/fist.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/player/movement_gorn.gd" id="11"]
 
 [sub_resource type="QuadMesh" id="FlashQuad"]
 size = Vector2(2, 2)
@@ -101,6 +102,9 @@ turn_mode = 2
 smooth_turn_speed = 1.6
 step_turn_angle = 30.0
 step_turn_delay = 0.25
+
+[node name="MovementGorn" type="Node3D" parent="."]
+script = ExtResource("11")
 
 [node name="PlayerBody" parent="." instance=ExtResource("2")]
 player_calibrate_height = false

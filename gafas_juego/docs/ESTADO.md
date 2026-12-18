@@ -25,8 +25,27 @@ la plantilla del profesor (`github/plantilla_xr_pico4`).
   Se suelta solo a los 3,5 s (el bruto a los 2 s).
 - Los cadáveres y los miembros cortados se cogen con el grip (son `XRToolsPickable`).
 
+## Movimiento tipo GORN
+- `scripts/player/movement_gorn.gd` (nodo `MovementGorn` en `Player`): mantener A o X y tirar del aire hacia uno.
+  Inercia al soltar. El joystick izquierdo sigue funcionando.
+
+## Combate y variedad
+- Arrancar miembros: agarrar brazo, pierna o cabeza (grip) y dar un tirón fuerte. El trozo se queda en la mano.
+- Lanzar enemigos: al soltarlos rápido chocan contra muros, otros gladiadores o los muros de pinchos y reciben daño.
+- Escudo (`scenes/weapons/shield.tscn`): bloquea golpes y flechas, y empuja. Martillo a dos manos (`hammer.tscn`). La lanza también va a dos manos.
+- Los enemigos bloquean de frente y esquivan (`enemy.gd`, tabla `STATS`).
+- Tipos nuevos: arquero (dispara flechas de lejos), reciario (red que frena + tridente largo), jefe cada 5 rondas.
+  Mallas horneadas con `tools/bake_ubc.gd` (tipos 2 y 3).
+- Trampas: 4 rejillas de pinchos en el suelo (`scripts/spike_trap.gd`) y 2 muros con pinchos.
+- El público lanza armas de vez en cuando y tras un combo de 3.
+
+## Ambiente
+- El público ovaciona bajas, decapitaciones y combos, suelta un "oooh" en los golpes fuertes y abuchea tras 18 s sin acción.
+  Sonidos sintetizados con `tools/bake_crowd_sfx.gd` (`cheer`, `boo`, `gasp`, `bow`).
+- Emperador en su palco: al acabar cada ronda, pulgar arriba (puntos y vida) si se ha recibido poco daño o se ha ido rápido.
+
 ## Probado
-- PC (Windows), sin gafas: prueba de humo 30/30 y capturas correctas con el renderer Mobile.
+- PC (Windows), sin gafas: prueba de humo 62/62 y capturas correctas con el renderer Mobile.
 - Gafas: **pendiente**.
 
 ## Problemas abiertos / riesgos

@@ -14,7 +14,19 @@ enum { SPHERE, ELLIPSOID, CAPSULE, CONE, RBOX, RCYL }
 
 
 static func palette(kind: int) -> Dictionary:
-	if kind == 1:  # BRUTE
+	if kind == 2:  # ARQUERO
+		return {
+			"skin": Color(0.74, 0.55, 0.42), "tunic": Color(0.2, 0.33, 0.14), "crest": Color(0.3, 0.2, 0.1),
+			"metal": Color(0.7, 0.52, 0.3), "leather": Color(0.45, 0.3, 0.16), "eye": Color(0.95, 0.92, 0.85),
+			"brow": Color(0.25, 0.16, 0.1),
+		}
+	if kind == 3:  # RECIARIO
+		return {
+			"skin": Color(0.62, 0.43, 0.31), "tunic": Color(0.14, 0.24, 0.5), "crest": Color(0.1, 0.1, 0.3),
+			"metal": Color(0.62, 0.62, 0.65), "leather": Color(0.36, 0.23, 0.12), "eye": Color(0.95, 0.92, 0.85),
+			"brow": Color(0.15, 0.1, 0.08),
+		}
+	if kind == 1 or kind == 4:  # BRUTE y JEFE
 		return {
 			"skin": Color(0.6, 0.41, 0.3), "tunic": Color(0.22, 0.2, 0.22), "crest": Color(0.1, 0.1, 0.1),
 			"metal": Color(0.5, 0.5, 0.52), "leather": Color(0.3, 0.19, 0.11), "eye": Color(0.95, 0.92, 0.85),
@@ -199,6 +211,41 @@ static func hard(kind: int, part: String) -> Array:
 
 
 static func weapon(kind: int) -> Array:
+	if kind == 2:
+		# arco: las palas van a lo largo de Z (vertical cuando el brazo apunta al frente)
+		# y se curvan hacia el arquero (+Y); la cuerda une las puntas
+		var wood := Color(0.42, 0.26, 0.12)
+		var pieces := []
+		var n := 10
+		for i in n:
+			var z0 := lerpf(-0.55, 0.55, float(i) / n)
+			var z1 := lerpf(-0.55, 0.55, float(i + 1) / n)
+			var y0 := -0.66 + 0.15 * pow(z0 / 0.55, 2)
+			var y1 := -0.66 + 0.15 * pow(z1 / 0.55, 2)
+			var mid := Vector3(0, (y0 + y1) / 2, (z0 + z1) / 2)
+			var ang := atan2(y1 - y0, z1 - z0)
+			pieces.append([B.box(Vector3(0.025, 0.03, Vector2(z1 - z0, y1 - y0).length() + 0.01)), B.at(mid, Vector3(-ang, 0, 0)), wood])
+		pieces.append([B.box(Vector3(0.004, 0.004, 1.1)), B.at(Vector3(0, -0.51, 0)), Color(0.85, 0.82, 0.72)])
+		pieces.append([B.box(Vector3(0.035, 0.08, 0.04)), B.at(Vector3(0, -0.66, 0)), Color(0.3, 0.18, 0.1)])
+		return pieces
+	if kind == 3:
+		# tridente: asta larga hacia delante y tres puntas de hierro
+		var wood := Color(0.38, 0.25, 0.13)
+		var iron := Color(0.5, 0.5, 0.5)
+		var pieces := [
+			[B.cylinder(0.018, 1.6, 8), B.at(Vector3(0, -0.86, 0)), wood],
+			[B.box(Vector3(0.16, 0.02, 0.02)), B.at(Vector3(0, -1.66, 0)), iron],
+		]
+		for x in [-0.07, 0.0, 0.07]:
+			pieces.append([B.box(Vector3(0.012, 0.2, 0.012)), B.at(Vector3(x, -1.77, 0)), iron])
+			var tip := CylinderMesh.new()
+			tip.top_radius = 0.016
+			tip.bottom_radius = 0.0
+			tip.height = 0.06
+			tip.radial_segments = 4
+			tip.rings = 1
+			pieces.append([tip, B.at(Vector3(x, -1.9, 0)), iron])
+		return pieces
 	if kind == 1:
 		var wood := Color(0.35, 0.22, 0.12)
 		var pieces := [

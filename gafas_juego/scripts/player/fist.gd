@@ -24,6 +24,7 @@ var _grab_wait := 0  # fotogramas de espera para dejar que XR Tools coja antes u
 
 
 func _ready() -> void:
+	add_to_group("player_fists")
 	controller = get_parent() as XRController3D
 	pickup = XRToolsFunctionPickup.find_instance(self)
 	collision_layer = 0
@@ -48,11 +49,39 @@ func _physics_process(delta: float) -> void:
 			_cooldowns.erase(k)
 	if held and (not is_instance_valid(held) or not held.is_grabbed_by(self)):
 		held = null  # se ha soltado solo o ha muerto
+	if held:
+		_check_tear()
 	_update_grip()
 	if is_empty():
 		for a in get_overlapping_areas():
 			if a is Hitbox:
 				punch(a as Hitbox, _vel)
+
+
+func speed() -> float:
+	return _vel.length()
+
+
+## Tirón fuerte con un brazo, una pierna o la cabeza agarrados: se arranca y se queda en la mano.
+func _check_tear() -> void:
+	var part := held.grabbed_part()
+	if not part in Enemy.TEARABLE:
+		return
+	if _vel_avg.length() < held.tear_speed() or held.grab_lag() < 0.2:
+		return
+	tear()
+
+
+func tear() -> XRToolsPickable:
+	var e := held
+	var part := e.grabbed_part()
+	held = null
+	var gib := e.tear_part(part, _vel_avg.normalized() if _vel_avg.length() > 0.1 else Vector3.UP)
+	_haptic(1.0, 0.3)
+	if gib and pickup:
+		gib.global_position = global_position
+		pickup._pick_up_object(gib)
+	return gib
 
 
 ## La mano no lleva nada (ni arma ni enemigo).
@@ -97,7 +126,7 @@ func try_grab() -> bool:
 		if hb and is_instance_valid(hb.enemy) and hb.enemy.alive and not hb.enemy.is_grabbed():
 			if best == null or hb.global_position.distance_to(global_position) < best.global_position.distance_to(global_position):
 				best = hb
-	if best and best.enemy.grab_by(self):
+	if best and best.enemy.grab_by(self, best.part_name):
 		held = best.enemy
 		_haptic(0.6, 0.15)
 		return true

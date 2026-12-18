@@ -18,6 +18,9 @@ var dead := false
 @onready var left: XRController3D = $ManoIzquierda
 @onready var right: XRController3D = $ManoDerecha
 
+const BASE_SPEED := 1.8  ## velocidad del joystick (igual que en player.tscn)
+
+var _entangled_until := 0.0
 var _message: Label3D
 var _flash_mat: StandardMaterial3D
 var _hud_timer := 0.0
@@ -137,6 +140,34 @@ func take_damage(amount: float) -> void:
 		(c as XRController3D).trigger_haptic_pulse("haptic", 0.0, 1.0, 0.25, 0.0)
 	if health <= 0.0:
 		_die()
+
+
+## Red del reciario: frena al jugador unos segundos.
+func entangle(seconds: float) -> void:
+	if dead:
+		return
+	_entangled_until = Game.now() + seconds
+	_set_move_scale(0.35)
+	show_message("¡ATRAPADO EN LA RED!", 1.5)
+	Sfx.play("thud", head_position(), -4.0, 1.3)
+	for c in [left, right]:
+		(c as XRController3D).trigger_haptic_pulse("haptic", 0.0, 0.6, 0.4, 0.0)
+	get_tree().create_timer(seconds).timeout.connect(func() -> void:
+		if Game.now() >= _entangled_until - 0.05:
+			_set_move_scale(1.0))
+
+
+func is_entangled() -> bool:
+	return Game.now() < _entangled_until
+
+
+func _set_move_scale(s: float) -> void:
+	var direct := get_node_or_null("ManoIzquierda/MovementDirect")
+	if direct:
+		direct.max_speed = BASE_SPEED * s
+	var gorn := get_node_or_null("MovementGorn") as MovementGorn
+	if gorn:
+		gorn.speed_scale = s
 
 
 func heal(amount: float) -> void:

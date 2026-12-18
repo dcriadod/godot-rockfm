@@ -30,10 +30,12 @@ func _initialize() -> void:
 	var bones: Dictionary = body.bones
 	var frames := _frames(bones)
 	var total := 0
-	for kind in [0, 1]:
+	for kind in [0, 1, 2, 3]:
 		var sources: Array = [body]
-		if kind == 1:
-			sources.append_array(extras)
+		if kind == 1 or kind == 3:
+			sources.append_array(extras)  # pelo y barba
+		elif kind == 2:
+			sources.append(extras[0])  # solo pelo
 		for part in A.PARTS:
 			var fr: Dictionary = frames[part]
 			var mesh := ArrayMesh.new()
@@ -65,7 +67,7 @@ func _initialize() -> void:
 			total += tris
 			var err := ResourceSaver.save(mesh, A.mesh_path(kind, part), ResourceSaver.FLAG_COMPRESS)
 			print("%s tipo %d %-6s %6d tri  pivote %s  aabb %s" % ["OK  " if err == OK else "FAIL", kind, part, tris, fr.pivot, mesh.get_aabb()])
-	print("total: %d triángulos (dos gladiadores)" % total)
+	print("total: %d triángulos (cuatro tipos de gladiador)" % total)
 	_bake_spectators()
 	quit()
 
@@ -117,11 +119,12 @@ func _tex(f: String) -> Texture2D:
 
 
 func _make_materials() -> void:
-	for kind in [0, 1]:
+	var tints := [Color(0.86, 0.74, 0.64), Color(0.78, 0.7, 0.64), Color(0.92, 0.8, 0.7), Color(0.74, 0.64, 0.56)]
+	for kind in 4:
 		var m := StandardMaterial3D.new()
 		m.resource_name = "skin_%d" % kind
 		m.albedo_texture = _tex("T_Superhero_Male_Dark.png")
-		m.albedo_color = Color(0.86, 0.74, 0.64) if kind == 0 else Color(0.78, 0.7, 0.64)
+		m.albedo_color = tints[kind]
 		m.normal_enabled = true
 		m.normal_texture = _tex("T_Superhero_Male_Normal.png")
 		m.roughness_texture = _tex("T_Superhero_Male_Roughness.png")
@@ -389,6 +392,13 @@ func _gear(kind: int, part: String, verts: PackedVector3Array, fr: Dictionary, b
 	var piv: Vector3 = fr.pivot
 	match part:
 		"head":
+			if kind == 2:
+				# gorro de cuero
+				var sk := _band(verts, 0.2, 0.29)
+				var tp := -1e9
+				for p in verts:
+					tp = maxf(tp, p.y)
+				cloth.append([B.sphere(1.0, 16, true), B.at(Vector3(sk.c.x, 0.215, sk.c.z), Vector3.ZERO, Vector3(sk.h.x * 1.12, (tp - 0.215) * 1.12, sk.h.y * 1.1)), c.leather])
 			if kind == 0:
 				# casco: cúpula ajustada al cráneo, aro, carrilleras, cubrenuca y cimera
 				var skull := _band(verts, 0.2, 0.29)
@@ -420,8 +430,17 @@ func _gear(kind: int, part: String, verts: PackedVector3Array, fr: Dictionary, b
 			var chest := _band(verts, 1.25, 1.38)
 			cloth.append([B.box(Vector3(0.04, 0.5, chest.h.y * 2.06)), B.at(Vector3(0, 1.24, chest.c.z), Vector3(0, 0, 0.7)), c.leather])
 			# hombrera en el hombro del arma
-			var sh: Vector3 = bones["upperarm_r"]
-			metal.append([B.sphere(0.12, 16, true), B.at(sh + Vector3(-0.01, 0.045, 0), Vector3(0, 0, -0.45), Vector3(1.0, 0.9, 1.15)), c.metal])
+			if kind == 2:
+				# arquero: carcaj a la espalda con flechas, sin hombrera
+				var back := Vector3(0.08, 1.3, chest.c.z + chest.h.y * 1.25)
+				cloth.append([B.cylinder(0.055, 0.5, 10), B.at(back, Vector3(0, 0, -0.35)), c.leather])
+				for i in 4:
+					cloth.append([B.cylinder(0.006, 0.2, 4), B.at(back + Vector3(-0.1 + i * 0.02, 0.3, (i % 2) * 0.02 - 0.01), Vector3(0, 0, -0.35)), Color(0.85, 0.8, 0.7)])
+			else:
+				# hombrera; el reciario la lleva en el hombro izquierdo
+				var s := -1.0 if kind == 3 else 1.0
+				var sh: Vector3 = bones["upperarm_l" if kind == 3 else "upperarm_r"]
+				metal.append([B.sphere(0.12, 16, true), B.at(sh + Vector3(-0.01 * s, 0.045, 0), Vector3(0, 0, -0.45 * s), Vector3(1.0, 0.9, 1.15)), c.metal])
 		"arm_l", "arm_r":
 			cloth.append(_ring(verts, -0.47, -0.36, 1.12, c.leather))
 			metal.append(_ring(verts, -0.37, -0.35, 1.18, c.metal, 0.02))
@@ -443,6 +462,6 @@ func _gear(kind: int, part: String, verts: PackedVector3Array, fr: Dictionary, b
 			cloth.append([B.box(Vector3(foot.h.x * 2.2, 0.022, foot.h.y * 2.1)), B.at(Vector3(foot.c.x, ground + 0.006, foot.c.z)), c.leather])
 			cloth.append(_ring(verts, ground + 0.1, ground + 0.13, 1.1, c.leather))
 			cloth.append(_ring(verts, ground + 0.17, ground + 0.19, 1.1, c.leather))
-			if part == "leg_l":
+			if part == "leg_l" and kind <= 1:
 				metal.append(_ring(verts, ground + 0.24, ground + 0.5, 1.15, c.metal))
 	return {"cloth": cloth, "metal": metal}

@@ -44,3 +44,6 @@ Los modelos 3D (enemigos, armas y escenario) se generan por código en este proy
 - Texturas PBR de Poly Haven (CC0): rustic_stone_wall (muro), seaworn_sandstone_brick (gradas, columnas, arcos), stadium_limestone_gravel_floor (arena), medieval_wood (portones), wood_planks_dirt (mesa). https://polyhaven.com
 - Cielo HDRI circus_maximus_1 de Poly Haven (CC0).
 - Público: impostores renderizados del modelo de Quaternius (CC0) con tools/bake_crowd.gd.
+
+## Sonidos propios
+- cheer_*, boo_1, gasp_1 y bow_1 (assets/audio): sintetizados para este proyecto con tools/bake_crowd_sfx.gd.
