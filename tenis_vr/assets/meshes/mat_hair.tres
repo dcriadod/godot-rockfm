@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/ubc/T_Hair_1_BaseColor.png" id="1_6mi7l"]
+[ext_resource type="Texture2D" path="res://assets/models/ubc/T_Hair_1_Normal.png" id="2_k0egw"]
+
+[resource]
+resource_name = "hair"
+cull_mode = 2
+albedo_color = Color(0.22, 0.15, 0.1, 1)
+albedo_texture = ExtResource("1_6mi7l")
+roughness = 0.85
+normal_enabled = true
+normal_texture = ExtResource("2_k0egw")
