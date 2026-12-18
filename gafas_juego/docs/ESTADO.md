@@ -12,6 +12,19 @@ la plantilla del profesor (`github/plantilla_xr_pico4`).
 - Manos `ManoIzquierda`/`ManoDerecha` con `DedoIndice` + `Poke` para pulsar botones.
 - `addons/` iguales a la plantilla (XR Tools 4.5.2, OpenXR Vendors 5.2.1).
 
+## Movimiento y confort
+- 72 Hz (en `main.tscn`, nodo StartXR). Si va sobrado en las gafas, se puede subir a 90.
+- Giro suave a 1,6 rad/s (unos 90°/s) con viñeteado al girar y al andar. Para volver al giro por saltos: `turn_mode = 1` en `MovementTurn` de `player.tscn`.
+- Andar a 1,8 m/s. Sombras a 2048 px y 20 m para ganar rendimiento.
+- En PC: vsync y física al ritmo del monitor.
+
+## Puñetazos y agarre
+- `scripts/player/fist.gd` (nodo `Fist` en cada mano): con la mano vacía, golpear rápido (más de 2 m/s) es un puñetazo.
+  El daño depende de la velocidad, hasta 45, y no corta miembros.
+- Grip con la mano vacía sobre un enemigo vivo: se le agarra y se le arrastra o levanta. Al soltar sale lanzado y queda aturdido.
+  Se suelta solo a los 3,5 s (el bruto a los 2 s).
+- Los cadáveres y los miembros cortados se cogen con el grip (son `XRToolsPickable`).
+
 ## Probado
 - PC (Windows), sin gafas: prueba de humo 30/30 y capturas correctas con el renderer Mobile.
 - Gafas: **pendiente**.

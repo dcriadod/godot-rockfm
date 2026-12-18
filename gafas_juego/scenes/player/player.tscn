@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/player/player_body.tscn" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/functions/movement_turn.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/effects/vignette.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://addons/godot-xr-tools/player/poke/poke.tscn" id="9"]
+[ext_resource type="Script" path="res://scripts/player/fist.gd" id="10"]
 
 [sub_resource type="QuadMesh" id="FlashQuad"]
 size = Vector2(2, 2)
@@ -28,8 +29,9 @@ script = ExtResource("1")
 radius = 1.0
 fade = 0.12
 auto_adjust = true
-auto_inner_radius = 0.45
-auto_rotation_limit = 15.0
+auto_inner_radius = 0.4
+auto_rotation_limit = 20.0
+auto_fade_delay = 0.3
 auto_velocity_limit = 1.5
 
 [node name="DamageFlash" type="MeshInstance3D" parent="XRCamera3D"]
@@ -54,9 +56,14 @@ external_skeleton = NodePath("../LeftHand/Hand_Nails_low_L/Armature/Skeleton3D")
 radius = 0.01
 
 [node name="FunctionPickup" parent="ManoIzquierda" instance=ExtResource("5")]
+grab_collision_mask = 262164
+
+[node name="Fist" type="Area3D" parent="ManoIzquierda"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, -0.05)
+script = ExtResource("10")
 
 [node name="MovementDirect" parent="ManoIzquierda" instance=ExtResource("6")]
-max_speed = 2.2
+max_speed = 1.8
 
 [node name="Hud" type="Label3D" parent="ManoIzquierda"]
 transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 0.065, 0.12)
@@ -83,9 +90,15 @@ external_skeleton = NodePath("../RightHand/Hand_Nails_low_R/Armature/Skeleton3D"
 radius = 0.01
 
 [node name="FunctionPickup" parent="ManoDerecha" instance=ExtResource("5")]
+grab_collision_mask = 262164
+
+[node name="Fist" type="Area3D" parent="ManoDerecha"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.01, -0.05)
+script = ExtResource("10")
 
 [node name="MovementTurn" parent="ManoDerecha" instance=ExtResource("7")]
-turn_mode = 1
+turn_mode = 2
+smooth_turn_speed = 1.6
 step_turn_angle = 30.0
 step_turn_delay = 0.25
 

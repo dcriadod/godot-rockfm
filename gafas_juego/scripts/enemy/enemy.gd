@@ -42,6 +42,8 @@ var _torso_wob := Vector3.ZERO
 var _torso_wob_v := Vector3.ZERO
 var _rag_bodies: Array[RigidBody3D] = []
 var _joints: Array[Joint3D] = []
+var _grabber: Node3D  # puño del jugador que lo tiene agarrado
+var _grab_offset := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -171,6 +173,9 @@ func _build_body() -> void:
 func _physics_process(delta: float) -> void:
 	if not alive:
 		return
+	if _state == "grabbed":
+		_grabbed_process(delta)
+		return
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	var player := Game.player
@@ -253,6 +258,57 @@ func _speed_multiplier() -> float:
 		1: return 0.45
 		2: return 0.25
 	return 1.0
+
+
+# ================================================================== agarre
+
+func is_grabbed() -> bool:
+	return _state == "grabbed" and is_instance_valid(_grabber)
+
+
+func is_grabbed_by(who: Node3D) -> bool:
+	return alive and _state == "grabbed" and _grabber == who
+
+
+## El jugador lo agarra: deja de atacar y sigue a la mano.
+func grab_by(who: Node3D) -> bool:
+	if not alive or is_grabbed():
+		return false
+	_grabber = who
+	_grab_offset = global_position - who.global_position
+	_swing_done = true
+	_set_state("grabbed")
+	_torso_wob_v += Vector3(-2.0, 0, 0)
+	return true
+
+
+## Al soltarlo sale despedido con la velocidad de la mano y se queda aturdido.
+func release_grab(who: Node3D, throw_vel: Vector3) -> void:
+	if _grabber != who or _state != "grabbed":
+		return
+	_grabber = null
+	var v := throw_vel / _size
+	_knock = Vector3(v.x, 0, v.z) * 1.4
+	velocity.y = clampf(v.y, -2.0, 6.0)
+	_set_state("stagger")
+
+
+func _grabbed_process(delta: float) -> void:
+	_state_t += delta
+	# el bruto se suelta antes; si el puño desaparece, también
+	if not is_instance_valid(_grabber) or _state_t > (2.0 if kind == Kind.BRUTE else 3.5):
+		release_grab(_grabber, Vector3.ZERO)
+		return
+	var target := _grabber.global_position + _grab_offset
+	target.y = maxf(target.y, 0.0)
+	var follow := 12.0 / (_size * _size)  # el bruto pesa más y va más retrasado
+	velocity = ((target - global_position) * follow).limit_length(8.0)
+	move_and_slide()
+	# forcejeo: patalea y manotea
+	if randf() < delta * 6.0:
+		_add_wob(["arm_l", "arm_r", "leg_l", "leg_r", "head"].pick_random(),
+		Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)))
+	_animate(delta, 0.0)
 
 
 # ================================================================== animación
@@ -346,7 +402,7 @@ func take_hit(hitbox: Hitbox, damage: float, point: Vector3, dir: Vector3,
 		_add_wob(pname, axis * force * 2.5)
 		_torso_wob_v += axis * force * (0.8 if pname == "torso" else 0.3)
 		_knock += Vector3(dir.x, 0, dir.z) * force * (0.5 if blunt else 0.25)
-		if force > 4.0 and _state != "swing":
+		if force > 4.0 and _state != "swing" and _state != "grabbed":
 			_set_state("stagger")
 
 	if blunt and pname == "head" and damage >= 55.0:
@@ -483,7 +539,11 @@ func _make_ragdoll(dir: Vector3) -> void:
 
 func _make_body(part: Dictionary, mass: float, root: Node, vel: Vector3) -> RigidBody3D:
 	var mi: MeshInstance3D = part.visual
-	var rb := RigidBody3D.new()
+	# cogible con el grip (XR Tools): al agarrar una parte, el resto del cuerpo cuelga de ella
+	var rb := XRToolsPickable.new()
+	rb.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	rb.release_mode = XRToolsPickable.ReleaseMode.UNFROZEN
+	rb.ranged_grab_method = XRToolsPickable.RangedMethod.NONE
 	rb.collision_layer = RAGDOLL_LAYER
 	rb.collision_mask = 1 | 4
 	rb.mass = mass

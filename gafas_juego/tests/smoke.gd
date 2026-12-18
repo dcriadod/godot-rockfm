@@ -74,10 +74,33 @@ func _process(_delta: float) -> void:
 		_strike(axe, c, "leg_r", 7.0)
 		_check(c.parts["leg_r"].severed, "se puede cortar el cadáver")
 
+		var gib_ok := false
+		for g in Gore._gibs:
+			if is_instance_valid(g):
+				gib_ok = g is XRToolsPickable
+				break
+		_check(gib_ok, "los miembros cortados se pueden coger")
+
 		# bloqueo: el arma del jugador en la trayectoria del golpe enemigo
 		b._set_state("swing")
 		b._parried(mace, b.global_position + Vector3.UP)
 		_check(b._state == "stagger", "un bloqueo hace tambalearse al enemigo")
+
+		# puñetazos y agarre
+		var fist: Fist = main.get_node("Player/ManoDerecha/Fist")
+		var fist_l: Fist = main.get_node("Player/ManoIzquierda/Fist")
+		var bhp := b.hp
+		fist.punch(b.parts["torso"].hitbox, Vector3(0, 0, -1.0))
+		_check(b.hp == bhp, "puñetazo lento no hace daño")
+		fist.punch(b.parts["head"].hitbox, Vector3(0, 0, -5.0))
+		_check(b.hp < bhp and b.alive and not b.parts["head"].severed, "puñetazo rápido hace daño sin cortar")
+		_check(b.grab_by(fist_l) and b.is_grabbed_by(fist_l), "se puede agarrar a un enemigo vivo")
+		_check(not b.grab_by(fist), "no se agarra dos veces")
+		fist.punch(b.parts["torso"].hitbox, Vector3(0, 0, -6.0))
+		_check(b._state == "grabbed", "sigue agarrado al recibir un puñetazo")
+		b.release_grab(fist_l, Vector3(0, 2, -6))
+		_check(b._state == "stagger" and b._knock.length() > 3.0, "al soltarlo sale lanzado")
+		_check(a.parts["torso"].body is XRToolsPickable, "el cadáver se puede coger")
 
 		_check(Game.kills == 2, "bajas contadas (%d)" % Game.kills)
 		_check(Game.score > 0, "puntuación (%d)" % Game.score)

@@ -171,7 +171,11 @@ func gib(part_visual: MeshInstance3D, impulse: Vector3) -> void:
 		if is_instance_valid(old):
 			old.queue_free()
 	var scale := part_visual.global_basis.get_scale()
-	var rb := RigidBody3D.new()
+	# los trozos se pueden coger con el grip y lanzar
+	var rb := XRToolsPickable.new()
+	rb.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	rb.release_mode = XRToolsPickable.ReleaseMode.UNFROZEN
+	rb.ranged_grab_method = XRToolsPickable.RangedMethod.NONE
 	rb.collision_layer = 16
 	rb.collision_mask = 1 | 4
 	rb.mass = 2.0

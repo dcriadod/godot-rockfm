@@ -38,7 +38,7 @@ fog_sky_affect = 0.3
 script = ExtResource("1")
 
 [node name="StartXR" parent="." instance=ExtResource("11")]
-target_refresh_rate = 90.0
+target_refresh_rate = 72.0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env")
@@ -51,7 +51,7 @@ shadow_enabled = true
 shadow_opacity = 0.75
 shadow_blur = 1.5
 directional_shadow_mode = 1
-directional_shadow_max_distance = 30.0
+directional_shadow_max_distance = 20.0
 
 [node name="Arena" type="Node3D" parent="."]
 script = ExtResource("2")

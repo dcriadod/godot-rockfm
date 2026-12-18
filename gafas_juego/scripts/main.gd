@@ -2,7 +2,7 @@ extends Node3D
 ## Escena principal del juego (basada en la plantilla XR del profesor).
 ##
 ## La parte de arrancar la realidad virtual la hace el nodo StartXR (de XR Tools):
-## activa OpenXR, pide 90 Hz a las Pico 4 y pone la física al mismo ritmo que la
+## activa OpenXR, pide 72 Hz a las Pico 4 (más margen que 90 Hz para no perder fotogramas) y pone la física al mismo ritmo que la
 ## pantalla (menos tirones = menos mareo). Aquí queda la lógica general del juego.
 
 
@@ -30,4 +30,10 @@ func _on_start_xr_xr_started() -> void:
 func _on_start_xr_failed() -> void:
 	# Sin gafas (en el PC) se ve en modo normal.
 	push_warning("OpenXR no disponible: se ejecuta sin visor")
-	Engine.physics_ticks_per_second = 72
+	# En el monitor: vsync activado y física al ritmo de la pantalla, para que
+	# el movimiento no vaya a tirones (sin vsync se dibujan cientos de fotogramas
+	# por segundo y no coinciden con los pasos de física).
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	var hz := roundi(DisplayServer.screen_get_refresh_rate())
+	Engine.physics_ticks_per_second = hz if hz >= 30 else 60
+	Engine.max_physics_steps_per_frame = 2
